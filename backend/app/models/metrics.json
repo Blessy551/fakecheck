@@ -1,0 +1,39 @@
+{
+  "_note": "Metrics evaluated on 20% held-out test split of the WELFake dataset (72,134 articles). Label 1 = Fake, Label 0 = Real. Selected model is Logistic Regression (best F1 + coefficient explainability).",
+  "selected_algorithm": "Logistic Regression",
+  "selection_reason": "Highest F1 score among all evaluated algorithms, and provides coefficient-level explainability for individual predictions.",
+  "algorithms": [
+    {
+      "name": "Logistic Regression",
+      "selected": true,
+      "accuracy": 0.9416,
+      "precision": 0.9463,
+      "recall": 0.9430,
+      "f1": 0.9446
+    },
+    {
+      "name": "Multinomial Naive Bayes",
+      "selected": false,
+      "accuracy": 0.9184,
+      "precision": 0.9301,
+      "recall": 0.9067,
+      "f1": 0.9183
+    },
+    {
+      "name": "Linear SVC",
+      "selected": false,
+      "accuracy": 0.9387,
+      "precision": 0.9438,
+      "recall": 0.9399,
+      "f1": 0.9418
+    },
+    {
+      "name": "Passive Aggressive",
+      "selected": false,
+      "accuracy": 0.9352,
+      "precision": 0.9409,
+      "recall": 0.9354,
+      "f1": 0.9381
+    }
+  ]
+}

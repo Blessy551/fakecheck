@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FakeCheck — paste an article, upload a PDF, or enter a URL and get an instant AI-powered verdict on whether it's Real or Fake, with full explainability." />
+  <title>FakeCheck — AI-Powered Fake News Detector</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────────── -->
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="navbar-brand" id="navbar-logo">
+      <div class="brand-icon" aria-hidden="true">🔍</div>
+      <span>FakeCheck</span>
+    </a>
+    <span class="navbar-tagline">ML-Powered News Verification</span>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────────────────── -->
+  <main>
+    <section class="hero">
+      <h1>Is this news <span>real or fake?</span></h1>
+      <p class="hero-sub">
+        Paste an article, upload a PDF, or drop in a URL. Our ML model analyses
+        the text and gives you an instant, explainable verdict — in seconds.
+      </p>
+    </section>
+
+    <!-- ── Input Card ──────────────────────────────────────────── -->
+    <div class="input-wrapper">
+      <div class="card">
+
+        <!-- ── Tab Bar ────────────────────────────────────────── -->
+        <div class="tab-bar" role="tablist" aria-label="Input method">
+          <button class="tab-btn active" id="tab-text" role="tab" aria-selected="true"  aria-controls="panel-text" data-tab="text">
+            <span>📝</span> Text
+          </button>
+          <button class="tab-btn"        id="tab-pdf"  role="tab" aria-selected="false" aria-controls="panel-pdf"  data-tab="pdf">
+            <span>📄</span> PDF
+          </button>
+          <button class="tab-btn"        id="tab-url"  role="tab" aria-selected="false" aria-controls="panel-url"  data-tab="url">
+            <span>🔗</span> URL
+          </button>
+        </div>
+
+        <form id="check-form" novalidate>
+
+          <!-- ── Text Panel ──────────────────────────────────── -->
+          <div class="tab-panel active" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+            <div class="form-group">
+              <label class="form-label" for="article-text">Paste article text</label>
+              <textarea
+                id="article-text"
+                name="text"
+                placeholder="Paste your article headline and body text here…"
+                aria-label="Article text input"
+              ></textarea>
+              <div class="char-count" id="char-count">0 characters</div>
+            </div>
+          </div>
+
+          <!-- ── PDF Panel ───────────────────────────────────── -->
+          <div class="tab-panel" id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf">
+            <div class="form-group">
+              <label class="pdf-upload-label" for="pdf-upload" id="pdf-label">
+                <span id="pdf-icon">📄</span>
+                <div>
+                  <div id="pdf-label-text" style="font-weight:600;">Click to upload a PDF</div>
+                  <div style="font-size:.8rem;margin-top:.2rem;color:var(--color-muted);">Max 5 MB · Text-based PDFs only</div>
+                </div>
+              </label>
+              <input
+                type="file"
+                id="pdf-upload"
+                name="pdf"
+                accept=".pdf"
+                aria-label="Upload a PDF article"
+              />
+            </div>
+          </div>
+
+          <!-- ── URL Panel ───────────────────────────────────── -->
+          <div class="tab-panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url">
+            <div class="form-group">
+              <label class="form-label" for="article-url">Enter news article URL</label>
+              <input
+                type="url"
+                id="article-url"
+                name="url"
+                class="url-input"
+                placeholder="https://www.bbc.com/news/article-title..."
+                aria-label="News article URL"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <p class="url-hint">Paste any publicly accessible news article link. The article text will be scraped and analysed.</p>
+            </div>
+          </div>
+
+          <!-- Error message -->
+          <div
+            id="form-error"
+            role="alert"
+            aria-live="polite"
+            class="form-error"
+            style="display:none;"
+          ></div>
+
+          <!-- Submit -->
+          <button type="submit" class="btn btn-primary" id="submit-btn">
+            <span>🔬</span> Check Article
+          </button>
+
+          <p class="disclaimer">
+            FakeCheck is an AI tool. Always verify with trusted sources.
+          </p>
+        </form>
+      </div>
+
+      <!-- ── How it works ───────────────────────────────────── -->
+      <div class="how-it-works">
+        <div class="card how-card">
+          <div class="how-icon">📋</div>
+          <div class="how-title">1. Input</div>
+          <div class="how-sub">Text, PDF or URL</div>
+        </div>
+        <div class="card how-card">
+          <div class="how-icon">🤖</div>
+          <div class="how-title">2. ML Analysis</div>
+          <div class="how-sub">TF-IDF + Logistic Regression</div>
+        </div>
+        <div class="card how-card">
+          <div class="how-icon">✅</div>
+          <div class="how-title">3. Verdict</div>
+          <div class="how-sub">Real / Fake + confidence</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- ── Loading Overlay ─────────────────────────────────────── -->
+  <div class="loading-overlay" id="loading-overlay" aria-live="assertive" role="status">
+    <div class="spinner"></div>
+    <div class="loading-text">Analysing article…</div>
+    <div class="loading-sub" id="loading-sub">Running ML inference</div>
+    <div class="cold-start-msg" id="cold-start-msg" style="display:none;">
+      ☕ Cold-start detected — the server is warming up. This may take 20–30 seconds on first use.
+    </div>
+  </div>
+
+  <script src="js/history.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

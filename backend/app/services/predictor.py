@@ -1,0 +1,345 @@
+"""
+predictor.py — ML inference + explainability engine (v2.1).
+
+Key fix (v2.1):
+    _get_top_words now ranks words by ACTUAL CONTRIBUTION = tfidf_weight × coefficient,
+    not by raw coefficient alone.  This means a word with a small coefficient but high
+    term-frequency in the document will rank appropriately, and the displayed weights
+    reflect what truly moved the model's needle for THIS article.
+
+Exposes:
+    load_model()   — called once at app startup
+    predict(text)  — returns the full JSON-ready dict
+"""
+
+import json
+import pickle
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from app.services.preprocessor import clean_text
+
+MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
+
+# Module-level singletons (populated by load_model())
+_model: Any = None
+_tfidf: Any = None
+_metrics: dict = {}  # loaded from metrics.json
+
+# Coefficient lookup: word → raw LR coefficient (used only for direction lookup)
+_coef_map: dict[str, float] = {}
+
+# Reasoning sentence templates
+_REAL_TEMPLATES = [
+    "This article uses language patterns commonly associated with factual reporting — "
+    "measured tone, attributed sources, and verifiable terminology.",
+    "The vocabulary in this article closely resembles credible news sources with "
+    "balanced, evidence-based language.",
+    "High-weight real-news indicators were found: formal register, specific factual "
+    "claims, and minimal sensationalism.",
+]
+_FAKE_TEMPLATES = [
+    "This article contains high-frequency sensationalist terms commonly found in fake "
+    "news — emotionally charged language and unverified claims.",
+    "The text shows patterns typical of misinformation: conspiracy-adjacent vocabulary, "
+    "vague attribution, and persuasive rather than informative intent.",
+    "Several words with strong fake-news associations were detected, and their "
+    "combined TF-IDF weight pushed the model decisively toward Fake.",
+]
+_MIXED_TEMPLATE = (
+    "The article contains a mix of real-news and fake-news language patterns. "
+    "Confidence is moderate — review word highlights carefully and cross-check sources."
+)
+
+WARNING = (
+    "AI tools are not 100% accurate. This result is a probabilistic estimate "
+    "based on linguistic patterns, not a definitive fact-check. "
+    "Always verify with trusted sources (Snopes, FactCheck.org, AFP Fact Check)."
+)
+
+
+# ── Model loading ─────────────────────────────────────────────────────────────
+
+def load_model() -> None:
+    """Load .pkl artifacts into module globals. Call once at app startup."""
+    global _model, _tfidf, _coef_map, _metrics
+
+    model_path   = MODELS_DIR / "model.pkl"
+    vec_path     = MODELS_DIR / "vectorizer.pkl"
+    metrics_path = MODELS_DIR / "metrics.json"
+
+    if not model_path.exists() or not vec_path.exists():
+        raise FileNotFoundError(
+            f"Model files not found in {MODELS_DIR}. "
+            "Run backend/ml/train.py first to generate model.pkl and vectorizer.pkl."
+        )
+
+    with open(model_path, "rb") as f:
+        _model = pickle.load(f)
+    with open(vec_path, "rb") as f:
+        _tfidf = pickle.load(f)
+
+    if metrics_path.exists():
+        with open(metrics_path, "r") as f:
+            _metrics = json.load(f)
+
+    _build_coef_index()
+
+
+def _build_coef_index() -> None:
+    """Pre-build word → coefficient lookup from Logistic Regression weights."""
+    global _coef_map
+
+    if not hasattr(_model, "coef_"):
+        return  # non-LR model — skip
+
+    feature_names: list[str] = _tfidf.get_feature_names_out().tolist()
+    coefs: np.ndarray = _model.coef_[0]  # shape (n_features,)
+    _coef_map = {word: float(coef) for word, coef in zip(feature_names, coefs)}
+
+
+# ── Confidence tier ───────────────────────────────────────────────────────────
+
+def get_confidence_tier(confidence: float) -> str:
+    """Classify model confidence into human-readable tiers."""
+    if confidence >= 0.80:
+        return "high"
+    elif confidence >= 0.60:
+        return "medium"
+    else:
+        return "low"
+
+
+# ── Main inference ────────────────────────────────────────────────────────────
+
+def predict(text: str, extracted_text: str | None = None) -> dict:
+    """
+    Run inference on raw article text.
+
+    Returns a JSON-ready dict with:
+        verdict          — "Fake" | "Real"
+        confidence       — float [0, 1]  (probability of predicted class)
+        confidence_tier  — "high" | "medium" | "low"
+        top_words        — list of word contribution dicts, sorted by actual impact
+        model_scores     — all three raw LR outputs for full transparency
+        score_breakdown  — net contribution totals from the shown words
+        reasoning        — human-readable explanation string
+        warning          — standard AI disclaimer
+        extracted_text   — only present for PDF / URL inputs
+    """
+    if _model is None or _tfidf is None:
+        raise RuntimeError("Model not loaded. Call load_model() first.")
+
+    cleaned = clean_text(text)
+    vec     = _tfidf.transform([cleaned])
+
+    # ── Output 1: predict() — hard class label ────────────────────────────────
+    label   = int(_model.predict(vec)[0])
+    verdict = "Fake" if label == 1 else "Real"
+
+    # ── Output 2: predict_proba() — class probabilities ──────────────────────
+    if hasattr(_model, "predict_proba"):
+        proba      = _model.predict_proba(vec)[0]
+        classes    = _model.classes_.tolist()
+        # classes_ is sorted: typically [0, 1] → [real_idx, fake_idx]
+        # label 0 = Real, label 1 = Fake (matches `verdict` logic above)
+        idx_real   = classes.index(0) if 0 in classes else 0
+        idx_fake   = classes.index(1) if 1 in classes else 1
+        prob_real  = round(float(proba[idx_real]), 4)
+        prob_fake  = round(float(proba[idx_fake]), 4)
+        confidence = float(max(proba))
+    else:
+        prob_real  = None
+        prob_fake  = None
+        confidence = 1.0
+
+    # ── Output 3: decision_function() — raw linear score ─────────────────────
+    # Positive score → class 1 (Fake); Negative score → class 0 (Real)
+    if hasattr(_model, "decision_function"):
+        raw_decision_score = float(_model.decision_function(vec)[0])
+        if prob_real is None:
+            # Fallback confidence via sigmoid when predict_proba unavailable
+            confidence = float(1 / (1 + np.exp(-abs(raw_decision_score))))
+    else:
+        raw_decision_score = None
+
+    confidence_tier = get_confidence_tier(confidence)
+
+    # ── Compile model_scores (all three raw outputs for the UI) ───────────────
+    model_scores = {
+        "raw_label":       label,          # 0 = Real, 1 = Fake
+        "prob_real":       prob_real,      # predict_proba output for class 0
+        "prob_fake":       prob_fake,      # predict_proba output for class 1
+        "decision_score":  round(raw_decision_score, 4) if raw_decision_score is not None else None,
+        # Positive decision_score → model leans Fake; Negative → leans Real
+        "decision_note":   (
+            "Positive score means the model leans Fake; Negative means it leans Real."
+            if raw_decision_score is not None else None
+        ),
+    }
+
+    # ── Explainability: top words by ACTUAL CONTRIBUTION ─────────────────────
+    # Contribution = TF-IDF weight in THIS document × model coefficient
+    input_tokens = set(cleaned.split())
+    top_words = _get_top_words_by_contribution(input_tokens, vec)
+
+    # ── Full-article word direction count (ALL tokens, not just top 10) ────────
+    word_count_breakdown = _count_all_word_directions(input_tokens, vec)
+
+    # ── Score breakdown from the shown words ─────────────────────────────────
+    net_real = round(sum(w["contribution"] for w in top_words if w["direction"] == "real"), 4)
+    net_fake = round(sum(w["contribution"] for w in top_words if w["direction"] == "fake"), 4)
+    score_breakdown = {
+        "shown_words_real_push": net_real,
+        "shown_words_fake_push": net_fake,
+        "note": (
+            "Contribution scores of the top influential words. "
+            "The full model weighs all vocabulary — this reflects what moved the verdict most."
+        ),
+    }
+
+    # ── Reasoning ─────────────────────────────────────────────────────────────
+    reasoning = _generate_reasoning(top_words, verdict, net_real, net_fake)
+
+    result = {
+        "verdict":              verdict,
+        "confidence":           round(confidence, 4),
+        "confidence_tier":      confidence_tier,
+        "top_words":            top_words,
+        "word_count_breakdown": word_count_breakdown,
+        "model_scores":         model_scores,
+        "score_breakdown":      score_breakdown,
+        "model_metrics":        _metrics if _metrics else None,
+        "reasoning":            reasoning,
+        "warning":              WARNING,
+    }
+
+    if extracted_text is not None:
+        result["extracted_text"] = extracted_text
+
+    return result
+
+
+# ── Explainability helpers ────────────────────────────────────────────────────
+
+def _get_top_words_by_contribution(input_tokens: set[str], vec, n: int = 10) -> list[dict]:
+    """
+    Return up to n words ranked by ACTUAL CONTRIBUTION = tfidf_weight × coefficient.
+
+    Why this matters:
+        - Raw coefficient = global importance learned from 72k articles.
+        - TF-IDF weight  = how prominent that word is in THIS document.
+        - Contribution   = how much that word actually moved the needle HERE.
+
+    A word with coef=3.5 appearing once has lower contribution than a word
+    with coef=1.2 that dominates a short article.
+    """
+    if not _coef_map or not hasattr(_model, "coef_"):
+        return []
+
+    vocab     = _tfidf.vocabulary_        # word → column index
+    coefs     = _model.coef_[0]           # shape (n_features,)
+    vec_arr   = vec.toarray()[0]          # shape (n_features,) — TF-IDF weights for this doc
+
+    hits = []
+    for token in input_tokens:
+        idx = vocab.get(token)
+        if idx is None:
+            continue
+
+        coef_val  = float(coefs[idx])
+        tfidf_val = float(vec_arr[idx])
+
+        if tfidf_val == 0.0:
+            continue  # word not represented in this doc's TF-IDF
+
+        # The signed contribution: positive → real push, negative → fake push
+        signed_contribution = coef_val * tfidf_val
+        direction = "real" if signed_contribution > 0 else "fake"
+
+        hits.append({
+            "word":         token,
+            # ── What the UI shows ──────────────────────────────────────────
+            "contribution": round(abs(signed_contribution), 4),   # replaces old "weight"
+            "direction":    direction,
+            # ── Extra detail (shown in tooltip / model panel) ──────────────
+            "coef":         round(abs(coef_val), 4),   # raw model coefficient
+            "tfidf":        round(tfidf_val, 4),        # how prominent in this doc
+        })
+
+    # Sort by actual contribution (what truly moved the verdict), largest first
+    hits.sort(key=lambda x: x["contribution"], reverse=True)
+    return hits[:n]
+
+
+def _count_all_word_directions(input_tokens: set[str], vec) -> dict:
+    """
+    Count ALL article tokens by their direction (real vs fake),
+    not just the top 10.  Used to show the user a full-article signal
+    balance rather than a potentially misleading chip list.
+    """
+    if not _coef_map or not hasattr(_model, "coef_"):
+        return {"real_word_count": 0, "fake_word_count": 0, "total_known_words": 0}
+
+    vocab   = _tfidf.vocabulary_
+    coefs   = _model.coef_[0]
+    vec_arr = vec.toarray()[0]
+
+    real_count = 0
+    fake_count = 0
+
+    for token in input_tokens:
+        idx = vocab.get(token)
+        if idx is None:
+            continue
+        if float(vec_arr[idx]) == 0.0:
+            continue
+
+        contribution = float(coefs[idx]) * float(vec_arr[idx])
+        if contribution > 0:
+            real_count += 1
+        elif contribution < 0:
+            fake_count += 1
+
+    return {
+        "real_word_count":  real_count,
+        "fake_word_count":  fake_count,
+        "total_known_words": real_count + fake_count,
+    }
+
+
+def _generate_reasoning(
+    top_words: list[dict],
+    verdict: str,
+    net_real: float,
+    net_fake: float,
+) -> str:
+    """
+    Generate a reasoning string based on actual contribution totals,
+    not just word counts — consistent with the fixed explainability logic.
+    """
+    if not top_words:
+        return (
+            "The model made its judgment based on overall linguistic patterns "
+            "but could not identify specific high-contribution indicator words in this text."
+        )
+
+    fake_count  = sum(1 for w in top_words if w["direction"] == "fake")
+    real_count  = sum(1 for w in top_words if w["direction"] == "real")
+
+    # Use net contribution totals to decide template — not raw word counts
+    if net_fake > net_real and verdict == "Fake":
+        template_list = _FAKE_TEMPLATES
+    elif net_real > net_fake and verdict == "Real":
+        template_list = _REAL_TEMPLATES
+    elif abs(net_real - net_fake) < 0.05:
+        return _MIXED_TEMPLATE
+    elif verdict == "Fake":
+        template_list = _FAKE_TEMPLATES
+    else:
+        template_list = _REAL_TEMPLATES
+
+    idx = (fake_count + real_count) % len(template_list)
+    return template_list[idx]

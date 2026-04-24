@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="FakeCheck analysis results — see the verdict, confidence score, highlighted words, and model reasoning for your submitted article." />
+  <title>FakeCheck — Results</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <!-- ── Navbar ──────────────────────────────────────────────── -->
+  <nav class="navbar" role="navigation" aria-label="Main navigation">
+    <a href="index.html" class="navbar-brand" id="navbar-logo">
+      <div class="brand-icon" aria-hidden="true">🔍</div>
+      <span>FakeCheck</span>
+    </a>
+    <a href="index.html" class="btn btn-outline" id="check-another-btn" style="font-size:.875rem;padding:.5rem 1rem;">
+      ← Check Another
+    </a>
+  </nav>
+
+  <!-- ── No-result guard ─────────────────────────────────────── -->
+  <div id="no-result-msg" style="display:none;text-align:center;padding:4rem 1.5rem;">
+    <div style="font-size:3rem;margin-bottom:1rem;">🤔</div>
+    <h2 style="font-weight:700;margin-bottom:.5rem;">No result found</h2>
+    <p style="color:var(--color-muted);margin-bottom:1.5rem;">
+      It looks like you navigated here directly. Please run an article check first.
+    </p>
+    <a href="index.html" class="btn btn-primary" style="width:auto;display:inline-flex;">Go to FakeCheck</a>
+  </div>
+
+  <!-- ── Results ─────────────────────────────────────────────── -->
+  <main id="results-root" style="display:none;">
+    <div class="results-grid">
+
+      <!-- Verdict + Confidence -->
+      <div class="card verdict-section">
+        <div class="verdict-badge" id="verdict-badge">
+          <span class="badge-icon" id="verdict-icon"></span>
+          <span id="verdict-label"></span>
+        </div>
+        <!-- Confidence tier badge (FEAT-02) -->
+        <div id="confidence-tier-badge" class="tier-badge" style="display:none;"></div>
+        <div style="font-size:.9rem;color:var(--color-muted);margin-bottom:1.5rem;">
+          Article classification result
+        </div>
+        <div class="confidence-section">
+          <div class="confidence-label">
+            <span>Confidence</span>
+            <span class="confidence-pct" id="confidence-pct">—</span>
+          </div>
+          <div class="confidence-bar-track">
+            <div class="confidence-bar-fill" id="confidence-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Source metadata (only shown for URL checks) -->
+      <div class="card" id="source-metadata-card" style="display:none;">
+        <div class="section-title">Source Article</div>
+        <div id="source-metadata-content"></div>
+      </div>
+
+      <!-- ── ML Model Internals ───────────────────────────────────────── -->
+      <div class="card" id="ml-internals-card">
+        <div class="section-title">ML Model Internals
+          <span class="section-note">algorithm comparison on held-out WELFake test set</span>
+        </div>
+
+        <!-- Algorithm metrics table -->
+        <div id="ml-outputs-grid">
+          <!-- populated by app.js -->
+        </div>
+
+        <!-- Score breakdown from shown words -->
+        <div class="score-breakdown" id="score-breakdown" style="display:none;">
+          <div class="breakdown-title">Score Breakdown (top words)</div>
+          <div class="breakdown-body" id="breakdown-body"></div>
+          <div class="breakdown-bars" id="breakdown-bars"></div>
+        </div>
+      </div>
+
+      <!-- Keyword Direction Count (replaces confusing chip list) -->
+      <div class="card" id="top-words-card">
+        <div class="section-title">Keyword Signal Summary
+          <span class="section-note">across all known words in this article</span>
+        </div>
+        <!-- word count summary -->
+        <div id="word-count-summary">
+          <!-- populated by app.js -->
+        </div>
+        <!-- legacy chips hidden but kept for highlight logic -->
+        <div class="word-chips" id="word-chips" style="display:none;"></div>
+      </div>
+
+      <!-- Article text with highlights -->
+      <div class="card">
+        <div class="section-title">Submitted Article</div>
+        <div class="article-box" id="article-text-display" aria-label="Submitted article with highlighted words"></div>
+      </div>
+
+      <!-- Model Reasoning -->
+      <div class="card">
+        <div class="section-title">Model Reasoning</div>
+        <div class="reasoning-box" id="reasoning-text"></div>
+      </div>
+
+      <!-- Low-confidence warning (FEAT-02) -->
+      <div class="warning-banner" id="confidence-warning" style="display:none;">
+        <span class="warn-icon">🎲</span>
+        <span>
+          <strong>Low confidence result.</strong> The model is uncertain about this article.
+          The linguistic patterns are ambiguous — treat this result with extra caution and
+          cross-check with trusted fact-checking sources below.
+        </span>
+      </div>
+
+      <!-- Standard AI warning -->
+      <div class="warning-banner" id="warning-banner">
+        <span class="warn-icon">⚠️</span>
+        <span id="warning-text"></span>
+      </div>
+
+      <!-- Verification Steps -->
+      <div class="card" id="verification-steps-card">
+        <div class="section-title">How to Verify This Article</div>
+        <p style="font-size:.875rem;color:var(--color-muted);margin-bottom:1.1rem;">
+          Follow these steps to fact-check this article independently:
+        </p>
+        <ol class="verify-steps">
+          <li class="verify-step">
+            <span class="step-num">1</span>
+            <div>
+              <strong>Check the source</strong>
+              <p>Look up the publication name — search for it on <a href="https://mediabiasfactcheck.com" target="_blank" rel="noopener noreferrer">Media Bias / Fact Check</a> to see its credibility rating and known bias.</p>
+            </div>
+          </li>
+          <li class="verify-step">
+            <span class="step-num">2</span>
+            <div>
+              <strong>Search the headline</strong>
+              <p>Paste the exact headline into Google. If it's real news, multiple reputable outlets (BBC, Reuters, AP) will have covered it. If only fringe sites appear, treat it with caution.</p>
+            </div>
+          </li>
+          <li class="verify-step">
+            <span class="step-num">3</span>
+            <div>
+              <strong>Look for named sources &amp; quotes</strong>
+              <p>Credible articles cite named experts, officials, or documents. Vague phrases like "sources say" or "experts believe" without attribution are red flags.</p>
+            </div>
+          </li>
+          <li class="verify-step">
+            <span class="step-num">4</span>
+            <div>
+              <strong>Cross-reference on a fact-checking site</strong>
+              <p>Search the claim on <a href="https://www.snopes.com" target="_blank" rel="noopener noreferrer">Snopes</a>, <a href="https://www.factcheck.org" target="_blank" rel="noopener noreferrer">FactCheck.org</a>, <a href="https://factcheck.afp.com" target="_blank" rel="noopener noreferrer">AFP Fact Check</a>, or <a href="https://www.politifact.com" target="_blank" rel="noopener noreferrer">PolitiFact</a>.</p>
+            </div>
+          </li>
+          <li class="verify-step">
+            <span class="step-num">5</span>
+            <div>
+              <strong>Inspect the publication date</strong>
+              <p>Old stories are often re-shared out of context. Verify the date is current and relevant to what is being claimed today.</p>
+            </div>
+          </li>
+          <li class="verify-step">
+            <span class="step-num">6</span>
+            <div>
+              <strong>Read beyond the headline</strong>
+              <p>Misleading articles often have sensationalist headlines that contradict or exaggerate the body text. Read the full article before sharing.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <!-- History Panel (localStorage, FEAT-05) -->
+      <div class="card" id="history-card">
+        <div class="history-header">
+          <div class="section-title" style="margin-bottom:0;">Recent Checks</div>
+          <button class="btn-export" id="csv-export-btn" title="Export history as CSV">⬇ Export CSV</button>
+        </div>
+        <div class="history-list" id="history-list">
+          <div style="color:var(--color-muted);font-size:.875rem;">No history yet.</div>
+        </div>
+      </div>
+
+      <!-- Check Another -->
+      <div style="text-align:center;padding-bottom:1rem;">
+        <a href="index.html" class="btn btn-primary" id="check-another-bottom" style="width:auto;display:inline-flex;padding:.9rem 2rem;">
+          🔬 Check Another Article
+        </a>
+      </div>
+
+    </div>
+  </main>
+
+
+
+  <script src="js/history.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

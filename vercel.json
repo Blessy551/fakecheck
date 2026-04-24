@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "backend/app/main.py",
+      "use": "@vercel/python",
+      "config": {
+        "maxLambdaSize": "50mb",
+        "runtime": "python3.11"
+      }
+    },
+    {
+      "src": "frontend/**",
+      "use": "@vercel/static"
+    }
+  ],
+  "routes": [
+    { "src": "/api/(.*)", "dest": "backend/app/main.py" },
+    { "src": "/(index\\.html)?$", "dest": "frontend/index.html" },
+    { "src": "/result\\.html$",   "dest": "frontend/result.html" },
+    { "src": "/css/(.*)",         "dest": "frontend/css/$1" },
+    { "src": "/js/(.*)",          "dest": "frontend/js/$1" },
+    { "src": "/(.*)",             "dest": "frontend/$1" }
+  ],
+  "crons": [
+    {
+      "path": "/api/health",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}
