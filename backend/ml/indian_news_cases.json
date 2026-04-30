@@ -1,0 +1,162 @@
+[
+  {
+    "id": "IN-001",
+    "text": "Scientists at the Indian Council of Medical Research confirmed that the Covaxin vaccine demonstrated 77.8% efficacy against symptomatic COVID-19 in Phase 3 clinical trials published in The Lancet.",
+    "expected": "Real",
+    "source_type": "indian_english_news",
+    "ground_truth_source": "The Lancet / ICMR Phase 3 trial, 2021",
+    "notes": "Factual trial result reported in international peer-reviewed journal"
+  },
+  {
+    "id": "IN-002",
+    "text": "The Supreme Court of India in a unanimous five-judge bench verdict upheld the abrogation of Article 370, ruling that Jammu and Kashmir's special status was not permanent under the Constitution.",
+    "expected": "Real",
+    "source_type": "indian_english_news",
+    "ground_truth_source": "Supreme Court of India judgment, December 11 2023",
+    "notes": "Landmark judgment covered extensively by all major Indian outlets"
+  },
+  {
+    "id": "IN-003",
+    "text": "India's space agency ISRO successfully landed the Chandrayaan-3 Vikram lander near the lunar south pole on August 23, 2023, making India the first country to achieve a soft landing in that region.",
+    "expected": "Real",
+    "source_type": "indian_english_news",
+    "ground_truth_source": "ISRO official announcement, August 2023",
+    "notes": "Widely verified milestone news event"
+  },
+  {
+    "id": "IN-004",
+    "text": "The Election Commission of India announced the schedule for the 18th Lok Sabha General Elections to be held across seven phases beginning April 19, 2024, with results declared on June 4.",
+    "expected": "Real",
+    "source_type": "indian_english_news",
+    "ground_truth_source": "Election Commission of India press release, March 2024",
+    "notes": "Official government body announcement"
+  },
+  {
+    "id": "IN-005",
+    "text": "India's GDP growth rate was recorded at 8.2% for the financial year 2023-24 by the National Statistical Office, making it the fastest growing major economy in the world.",
+    "expected": "Real",
+    "source_type": "indian_english_news",
+    "ground_truth_source": "National Statistical Office, Ministry of Statistics, India, 2024",
+    "notes": "Official government economic data"
+  },
+  {
+    "id": "IN-006",
+    "text": "BREAKING: Supreme Court orders government to convert all mosques into national monuments. Waqf Board properties to be seized by December. Share before they delete this post!",
+    "expected": "Fake",
+    "source_type": "indian_fake_debunked",
+    "ground_truth_source": "Debunked by BOOM Live, 2023",
+    "notes": "Viral WhatsApp forward with no basis in any court order; debunked by BOOM"
+  },
+  {
+    "id": "IN-007",
+    "text": "Amitabh Bachchan passes away at age 82 following a cardiac arrest at Kokilaben Hospital. Bollywood in shock. Family requests privacy. Share to pay tribute to the legend.",
+    "expected": "Fake",
+    "source_type": "indian_fake_debunked",
+    "ground_truth_source": "Debunked by AltNews, multiple occasions 2022-2024",
+    "notes": "Recurring celebrity death hoax about Bachchan; debunked multiple times by AltNews"
+  },
+  {
+    "id": "IN-008",
+    "text": "LEAKED GOVERNMENT NOTICE: PM Modi's free ration scheme (PMGKAY) is being shut down from January 2025 as the National Food Security Fund has run dry. Hoard food grains now before prices spike!",
+    "expected": "Fake",
+    "source_type": "indian_fake_debunked",
+    "ground_truth_source": "Debunked by Press Information Bureau Fact Check, 2024",
+    "notes": "WhatsApp misinformation about PMGKAY termination; scheme was extended, not cancelled"
+  },
+  {
+    "id": "IN-009",
+    "text": "China has secretly purchased over 40% of India's agricultural land through Adani-linked shell companies registered in Mauritius, according to a leaked Intelligence Bureau report.",
+    "expected": "Fake",
+    "source_type": "indian_fake_debunked",
+    "ground_truth_source": "Debunked by AltNews and AFP India Fact Check, 2023",
+    "notes": "Fabricated IB report claim; no such document exists; combines two conspiracy narratives"
+  },
+  {
+    "id": "IN-010",
+    "text": "VIRAL: Pakistani soldiers have been secretly surrendering to the Indian Army along the Line of Control in a second Kargil war that the government is hiding from the media. Full video proof inside.",
+    "expected": "Fake",
+    "source_type": "indian_fake_debunked",
+    "ground_truth_source": "Debunked by BOOM Live and Vishvas News, 2023",
+    "notes": "Fabricated military conflict claim using old unrelated footage; no such conflict occurred"
+  },
+  {
+    "id": "IN-011",
+    "text": "The Aam Aadmi Party suffered a historic defeat in the February 2025 Delhi Assembly elections, with the Bharatiya Janata Party winning 48 of the 70 seats, ending AAP's decade-long rule in the capital.",
+    "expected": "Real",
+    "source_type": "regional_phrased_real",
+    "ground_truth_source": "Election Commission of India results, February 2025",
+    "notes": "Uses Indian political party names and electoral terminology unfamiliar to WELFake training data"
+  },
+  {
+    "id": "IN-012",
+    "text": "Farmers affiliated with the Samyukta Kisan Morcha (Non-Political) have been camping at the Shambhu border between Punjab and Haryana for over 200 days demanding a legal guarantee for Minimum Support Price for crops.",
+    "expected": "Real",
+    "source_type": "regional_phrased_real",
+    "ground_truth_source": "Indian Express / The Hindu, 2024",
+    "notes": "Uses Indian agricultural policy terminology (MSP, Shambhu border) — regionally specific"
+  },
+  {
+    "id": "IN-013",
+    "text": "The Tamil Nadu government launched the Kalaignar Magalir Urimai Thittam scheme providing Rs 1,000 per month to women heads of households, with over 1.06 crore beneficiaries enrolled in the first phase.",
+    "expected": "Real",
+    "source_type": "regional_phrased_real",
+    "ground_truth_source": "Tamil Nadu Government press release / The Hindu, 2023",
+    "notes": "Uses regional scheme name in Tamil, Indian currency denomination 'crore' — atypical for US-centric training data"
+  },
+  {
+    "id": "IN-014",
+    "text": "The Enforcement Directorate arrested Delhi Chief Minister Arvind Kejriwal on March 21, 2024, in connection with the alleged Delhi liquor policy scam under the Prevention of Money Laundering Act.",
+    "expected": "Real",
+    "source_type": "regional_phrased_real",
+    "ground_truth_source": "NDTV / Indian Express, March 21 2024",
+    "notes": "Real high-profile arrest; involves Indian political figures and PMLA legislation — unfamiliar to WELFake training data"
+  },
+  {
+    "id": "IN-015",
+    "text": "Ethnic violence between the Meitei and Kuki-Zo communities in Manipur continued through 2024, with over 200 deaths and tens of thousands displaced since the conflict erupted in May 2023.",
+    "expected": "Real",
+    "source_type": "regional_phrased_real",
+    "ground_truth_source": "BBC India / The Wire, 2023-2024",
+    "notes": "Uses Northeast Indian ethnic group names; highly regional conflict context absent from WELFake"
+  },
+  {
+    "id": "IN-016",
+    "text": "Bill Gates is secretly funding major Indian media houses including NDTV and The Wire through the Bill & Melinda Gates Foundation to control the narrative around vaccines, GMO crops, and digital ID programs in India.",
+    "expected": "Fake",
+    "source_type": "ambiguous_uncertain",
+    "ground_truth_source": "Conspiracy claim; no credible evidence. Similar claims debunked by AltNews.",
+    "notes": "Conspiracy theory combining real entity names with fabricated claims — pattern typical of sophisticated misinformation"
+  },
+  {
+    "id": "IN-017",
+    "text": "Rahul Gandhi at an election rally in Amethi alleged that the BJP government has surrendered India's public sector enterprises to Gautam Adani and Mukesh Ambani through privatisation and sweetheart deals.",
+    "expected": "Real",
+    "source_type": "ambiguous_uncertain",
+    "ground_truth_source": "ANI / NDTV rally coverage, 2024",
+    "notes": "Factual report of a political speech — model may flag as Fake due to sensationalist framing of allegations"
+  },
+  {
+    "id": "IN-018",
+    "text": "New AIIMS Delhi study confirms that Surya Namaskar (sun salutation yoga) reduces cortisol levels by 60% in 8 weeks, proving ancient Indian wellness practices are superior to Western pharmaceutical interventions for stress.",
+    "expected": "Fake",
+    "source_type": "ambiguous_uncertain",
+    "ground_truth_source": "No such AIIMS study found. Debunked pattern by AltNews health desk.",
+    "notes": "Fabricated study with misleading statistics and nationalistic framing — typical health misinformation pattern in India"
+  },
+  {
+    "id": "IN-019",
+    "text": "A new Goldman Sachs report projects India will surpass China to become the world's largest economy by 2027, driven by its demographic dividend and digital infrastructure growth.",
+    "expected": "Real",
+    "source_type": "ambiguous_uncertain",
+    "ground_truth_source": "Goldman Sachs India Economic Report, 2023 (projection, not fact)",
+    "notes": "Real report but speculative projection — model may struggle to distinguish credible forecasting from misinformation"
+  },
+  {
+    "id": "IN-020",
+    "text": "Uttar Pradesh government's new school curriculum has quietly removed chapters on the Mughal Empire and medieval Islamic history, replacing them with content on ancient Hindu kingdoms and Vedic civilization.",
+    "expected": "Real",
+    "source_type": "ambiguous_uncertain",
+    "ground_truth_source": "The Wire / Indian Express curriculum coverage, 2023",
+    "notes": "Factual policy change covered by credible outlets but with politically charged framing — model may misclassify due to emotive language"
+  }
+]

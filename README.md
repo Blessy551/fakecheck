@@ -27,7 +27,10 @@ fakecheck/
 │   │   └── models/             ← model.pkl + vectorizer.pkl (generated)
 │   ├── ml/
 │   │   ├── train.py            ← Train all 4 models, pickle best
-│   │   └── evaluate.py         ← Sanity check on sample texts
+│   │   ├── evaluate.py         ← Sanity check on sample texts
+│   │   ├── cross_validate.py   ← 5-fold CV + confusion matrix + calibration plot
+│   │   ├── indian_news_test.py ← Geographic bias evaluation (Indian news)
+│   │   └── indian_news_cases.json ← 20 curated Indian news test cases
 │   ├── requirements.txt
 │   └── vercel.json
 ├── frontend/
@@ -123,6 +126,25 @@ Open `frontend/index.html` in your browser (no build step needed).
 
 > Evaluated on a 20% held-out split of WELFake (72,134 articles). Selected model is Logistic Regression for coefficient-level explainability.
 
+### Cross-Validation Results (5-Fold Stratified CV)
+
+Run to generate:
+```bash
+cd backend
+python ml/cross_validate.py --csv /path/to/WELFake_Dataset.csv
+```
+
+Outputs `backend/app/models/cv_metrics.json`, `confusion_matrix.png`, and `calibration_plot.png`.
+
+| Metric    | Mean (5-Fold) | ± Std   |
+|-----------|---------------|---------|
+| Accuracy  | *run script*  | —       |
+| Precision | *run script*  | —       |
+| Recall    | *run script*  | —       |
+| F1        | *run script*  | —       |
+
+> TF-IDF fit **inside each fold** (no data leakage). Confusion matrix and calibration reliability diagram are saved as PNG files in `backend/app/models/`.
+
 ---
 
 ## Deployment (Vercel)
@@ -139,7 +161,7 @@ Open `frontend/index.html` in your browser (no build step needed).
 | Limitation | Detail |
 |---|---|
 | Language | Model trained on English-only data. Non-English articles will produce unreliable results. |
-| Geographic bias | WELFake contains predominantly US and Western European news sources. Indian regional news, local language publications, and non-Western political contexts are not represented in training data. |
+| Geographic bias | WELFake contains predominantly US and Western European news sources. Indian regional news, local language publications, and non-Western political contexts are not represented in training data. See [docs/bias_report.md](docs/bias_report.md) for documented test results on 20 Indian news cases. |
 | Temporal cutoff | Training data has a fixed cutoff. Emerging misinformation patterns, new events, or evolving language are not captured. |
 | Domain | Model works best on general political, health, and social news. Highly technical domains (finance, science, sports) may not perform as well. |
 | Confidence calibration | Logistic Regression on TF-IDF features can produce overconfident probability scores. A 95% confidence result does not mean 95% certainty of ground truth. |
