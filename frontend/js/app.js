@@ -427,6 +427,9 @@ function renderResults(result, rawText) {
   if (warningEl && warning) {
     warningEl.textContent = warning;
   }
+
+  // ── Model comparison consensus table ─────────────────────────────
+  renderModelComparison(result.model_comparison, verdict);
 }
 
 /**
@@ -602,4 +605,53 @@ function highlightWords(text, topWords) {
 
 function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Render the model consensus card.
+ * Prepends a Logistic Regression (primary) row, then adds one row per
+ * secondary model returned by the backend in `model_comparison`.
+ */
+function renderModelComparison(modelComparison, primaryVerdict) {
+  const card    = document.getElementById('model-comparison-card');
+  const tbody   = document.getElementById('model-comparison-tbody');
+  const summary = document.getElementById('consensus-summary');
+  if (!card || !tbody || !summary) return;
+
+  if (!modelComparison || modelComparison.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  // Logistic Regression row is always first (primary — no confidence shown separately)
+  const allModels = [
+    { name: 'Logistic Regression (primary)', verdict: primaryVerdict, agrees_with_primary: true }
+  ].concat(modelComparison);
+
+  tbody.innerHTML = '';
+  allModels.forEach(m => {
+    const isFake       = m.verdict === 'Fake';
+    const verdictColor = isFake ? '#E24B4A' : '#639922';
+    const agreeIcon    = m.name.includes('primary') ? '\u2014' : (m.agrees_with_primary ? '\u2713' : '\u2717');
+    const agreeColor   = m.agrees_with_primary ? '#639922' : '#E24B4A';
+    const confStr      = m.confidence !== undefined ? (m.confidence * 100).toFixed(1) + '%' : '\u2014';
+
+    const tr = document.createElement('tr');
+    tr.style.borderTop = '0.5px solid var(--color-border-tertiary)';
+    tr.innerHTML = `
+      <td style="padding:8px 0;">${escapeHtml(m.name)}</td>
+      <td style="padding:8px 0; text-align:center; color:${verdictColor}; font-weight:500;">${escapeHtml(m.verdict)}</td>
+      <td style="padding:8px 0; text-align:center;">${confStr}</td>
+      <td style="padding:8px 0; text-align:center; color:${agreeColor}; font-weight:500;">${agreeIcon}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  const agreeCount = modelComparison.filter(m => m.agrees_with_primary).length;
+  const total      = modelComparison.length;
+  summary.textContent = agreeCount === total
+    ? `All ${total + 1} models agree on this verdict.`
+    : `${agreeCount + 1} of ${total + 1} models agree. Treat this result with extra caution.`;
+
+  card.style.display = 'block';
 }

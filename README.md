@@ -112,14 +112,16 @@ Open `frontend/index.html` in your browser (no build step needed).
 
 ---
 
-## Expected Model Performance
+## Model Performance (WELFake 20% test split)
 
-| Model                    | Accuracy | Notes                              |
-|--------------------------|----------|------------------------------------|
-| Logistic Regression      | ~97–98%  | **Default** — explainable via coef |
-| Linear SVC               | ~97–98%  | Fast at inference                  |
-| Passive Aggressive       | ~96–97%  | Strong, good for streaming         |
-| Multinomial Naive Bayes  | ~93–95%  | Fastest, lower ceiling             |
+| Model                   | Accuracy | Precision | Recall | F1     |
+|-------------------------|----------|-----------|--------|--------|
+| Logistic Regression     | 0.9416   | 0.9463    | 0.9430 | 0.9446 |
+| Linear SVC              | 0.9387   | 0.9438    | 0.9399 | 0.9418 |
+| Passive Aggressive      | 0.9352   | 0.9409    | 0.9354 | 0.9381 |
+| Multinomial Naive Bayes | 0.9184   | 0.9301    | 0.9067 | 0.9183 |
+
+> Evaluated on a 20% held-out split of WELFake (72,134 articles). Selected model is Logistic Regression for coefficient-level explainability.
 
 ---
 
@@ -129,6 +131,20 @@ Open `frontend/index.html` in your browser (no build step needed).
 2. Import to [vercel.com](https://vercel.com) → set root to `/`
 3. Vercel auto-detects `vercel.json` and builds both frontend + backend
 4. Test: `https://your-app.vercel.app/api/health`
+
+---
+
+## Limitations & Dataset Bias
+
+| Limitation | Detail |
+|---|---|
+| Language | Model trained on English-only data. Non-English articles will produce unreliable results. |
+| Geographic bias | WELFake contains predominantly US and Western European news sources. Indian regional news, local language publications, and non-Western political contexts are not represented in training data. |
+| Temporal cutoff | Training data has a fixed cutoff. Emerging misinformation patterns, new events, or evolving language are not captured. |
+| Domain | Model works best on general political, health, and social news. Highly technical domains (finance, science, sports) may not perform as well. |
+| Confidence calibration | Logistic Regression on TF-IDF features can produce overconfident probability scores. A 95% confidence result does not mean 95% certainty of ground truth. |
+
+> **Always cross-verify** results with Snopes, FactCheck.org, or AFP Fact Check before drawing conclusions.
 
 ---
 

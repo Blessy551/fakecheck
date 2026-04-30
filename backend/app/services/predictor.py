@@ -28,30 +28,15 @@ _model: Any = None
 _tfidf: Any = None
 _metrics: dict = {}  # loaded from metrics.json
 
+# Additional models for multi-model comparison (optional — only loaded if pkl exists)
+_model_nb:  Any = None   # Multinomial Naive Bayes
+_model_svc: Any = None   # Linear SVC
+_model_pa:  Any = None   # Passive Aggressive
+
 # Coefficient lookup: word → raw LR coefficient (used only for direction lookup)
 _coef_map: dict[str, float] = {}
 
-# Reasoning sentence templates
-_REAL_TEMPLATES = [
-    "This article uses language patterns commonly associated with factual reporting — "
-    "measured tone, attributed sources, and verifiable terminology.",
-    "The vocabulary in this article closely resembles credible news sources with "
-    "balanced, evidence-based language.",
-    "High-weight real-news indicators were found: formal register, specific factual "
-    "claims, and minimal sensationalism.",
-]
-_FAKE_TEMPLATES = [
-    "This article contains high-frequency sensationalist terms commonly found in fake "
-    "news — emotionally charged language and unverified claims.",
-    "The text shows patterns typical of misinformation: conspiracy-adjacent vocabulary, "
-    "vague attribution, and persuasive rather than informative intent.",
-    "Several words with strong fake-news associations were detected, and their "
-    "combined TF-IDF weight pushed the model decisively toward Fake.",
-]
-_MIXED_TEMPLATE = (
-    "The article contains a mix of real-news and fake-news language patterns. "
-    "Confidence is moderate — review word highlights carefully and cross-check sources."
-)
+
 
 WARNING = (
     "AI tools are not 100% accurate. This result is a probabilistic estimate "
@@ -64,7 +49,7 @@ WARNING = (
 
 def load_model() -> None:
     """Load .pkl artifacts into module globals. Call once at app startup."""
-    global _model, _tfidf, _coef_map, _metrics
+    global _model, _tfidf, _coef_map, _metrics, _model_nb, _model_svc, _model_pa
 
     model_path   = MODELS_DIR / "model.pkl"
     vec_path     = MODELS_DIR / "vectorizer.pkl"
@@ -84,6 +69,17 @@ def load_model() -> None:
     if metrics_path.exists():
         with open(metrics_path, "r") as f:
             _metrics = json.load(f)
+
+    # Load optional secondary models for comparison inference
+    for attr, filename in [
+        ("_model_nb",  "model_nb.pkl"),
+        ("_model_svc", "model_svc.pkl"),
+        ("_model_pa",  "model_pa.pkl"),
+    ]:
+        p = MODELS_DIR / filename
+        if p.exists():
+            with open(p, "rb") as f:
+                globals()[attr] = pickle.load(f)
 
     _build_coef_index()
 
@@ -203,6 +199,35 @@ def predict(text: str, extracted_text: str | None = None) -> dict:
     # ── Reasoning ─────────────────────────────────────────────────────────────
     reasoning = _generate_reasoning(top_words, verdict, net_real, net_fake)
 
+    # ── Multi-model comparison ────────────────────────────────────────────────
+    # Run each secondary model (if loaded) and record verdict + confidence.
+    _secondary_models = [
+        ("Multinomial Naive Bayes", _model_nb),
+        ("Linear SVC",              _model_svc),
+        ("Passive Aggressive",      _model_pa),
+    ]
+    model_comparison: list[dict] = []
+    for sec_name, sec_model in _secondary_models:
+        if sec_model is None:
+            continue
+        sec_label = int(sec_model.predict(vec)[0])
+        sec_verdict = "Fake" if sec_label == 1 else "Real"
+        # Prefer predict_proba; fall back to sigmoid of decision_function
+        if hasattr(sec_model, "predict_proba"):
+            sec_proba = sec_model.predict_proba(vec)[0]
+            sec_confidence = round(float(max(sec_proba)), 4)
+        elif hasattr(sec_model, "decision_function"):
+            sec_score = float(sec_model.decision_function(vec)[0])
+            sec_confidence = round(float(1 / (1 + np.exp(-abs(sec_score)))), 4)
+        else:
+            sec_confidence = 1.0
+        model_comparison.append({
+            "name":               sec_name,
+            "verdict":            sec_verdict,
+            "confidence":         sec_confidence,
+            "agrees_with_primary": sec_verdict == verdict,
+        })
+
     result = {
         "verdict":              verdict,
         "confidence":           round(confidence, 4),
@@ -212,6 +237,7 @@ def predict(text: str, extracted_text: str | None = None) -> dict:
         "model_scores":         model_scores,
         "score_breakdown":      score_breakdown,
         "model_metrics":        _metrics if _metrics else None,
+        "model_comparison":     model_comparison,
         "reasoning":            reasoning,
         "warning":              WARNING,
     }
@@ -317,29 +343,57 @@ def _generate_reasoning(
     net_fake: float,
 ) -> str:
     """
-    Generate a reasoning string based on actual contribution totals,
-    not just word counts — consistent with the fixed explainability logic.
+    Dynamically build a reasoning string from the actual top contributing words
+    and their net contribution totals.  No hardcoded templates.
     """
     if not top_words:
         return (
-            "The model made its judgment based on overall linguistic patterns "
-            "but could not identify specific high-contribution indicator words in this text."
+            "No significant indicator words could be identified in this text. "
+            "The model made its judgment based on overall vocabulary patterns."
         )
 
-    fake_count  = sum(1 for w in top_words if w["direction"] == "fake")
-    real_count  = sum(1 for w in top_words if w["direction"] == "real")
-
-    # Use net contribution totals to decide template — not raw word counts
-    if net_fake > net_real and verdict == "Fake":
-        template_list = _FAKE_TEMPLATES
-    elif net_real > net_fake and verdict == "Real":
-        template_list = _REAL_TEMPLATES
-    elif abs(net_real - net_fake) < 0.05:
-        return _MIXED_TEMPLATE
-    elif verdict == "Fake":
-        template_list = _FAKE_TEMPLATES
+    # ── Part 1: name the top-3 words by contribution (already sorted desc) ────
+    names = [w["word"] for w in top_words[:3]]
+    if len(names) == 1:
+        word_phrase = f"The word '{names[0]}'"
+    elif len(names) == 2:
+        word_phrase = f"The words '{names[0]}' and '{names[1]}'"
     else:
-        template_list = _REAL_TEMPLATES
+        word_phrase = f"The words '{names[0]}', '{names[1]}', and '{names[2]}'"
+    part1 = f"{word_phrase} had the strongest influence on this result."
 
-    idx = (fake_count + real_count) % len(template_list)
-    return template_list[idx]
+    # ── Part 2: net contribution scores, ordered by verdict ──────────────────
+    if verdict == "Fake":
+        part2 = (
+            f"Combined fake-signal contribution: {net_fake:.3f} "
+            f"vs real-signal contribution: {net_real:.3f}."
+        )
+    else:
+        part2 = (
+            f"Combined real-signal contribution: {net_real:.3f} "
+            f"vs fake-signal contribution: {net_fake:.3f}."
+        )
+
+    # ── Part 3: one-sentence balance description ──────────────────────────────
+    if net_fake > net_real and verdict == "Fake":
+        part3 = (
+            "Sensationalist or unverified language patterns dominated "
+            "the article's vocabulary."
+        )
+    elif net_real > net_fake and verdict == "Real":
+        part3 = (
+            "Measured, attributed, and evidence-based language patterns dominated "
+            "the article's vocabulary."
+        )
+    elif abs(net_real - net_fake) < 0.05:
+        part3 = (
+            "The article's language showed a near-equal mix of real-news and "
+            "fake-news signals \u2014 treat this result with caution."
+        )
+    else:
+        part3 = (
+            "The model's verdict was driven by the overall balance of "
+            "vocabulary patterns in the text."
+        )
+
+    return f"{part1} {part2} {part3}"

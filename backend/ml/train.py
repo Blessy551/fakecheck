@@ -59,7 +59,7 @@ def preprocess(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def vectorize(df: pd.DataFrame):
-    print("[3/5] Vectorizing with TF-IDF (max_features=50,000) ...")
+    print("[3/5] Vectorizing with TF-IDF bigrams (ngram_range=(1,2), max_features=50,000) ...")
     X = df["cleaned"].values
     y = df["label"].values
 
@@ -67,7 +67,7 @@ def vectorize(df: pd.DataFrame):
         X, y, test_size=0.20, random_state=42
     )
 
-    tfidf = TfidfVectorizer(max_features=50_000)
+    tfidf = TfidfVectorizer(ngram_range=(1, 2), max_features=50_000)
     X_train_vec = tfidf.fit_transform(X_train)
     X_test_vec = tfidf.transform(X_test)
 
@@ -125,19 +125,35 @@ def print_comparison_table(results: dict):
     return best_name
 
 
-def save_artifacts(model, tfidf, best_name: str):
+def save_artifacts(models: dict, tfidf, best_name: str):
     print("[5/5] Saving model and vectorizer ...")
-    model_path = MODELS_DIR / "model.pkl"
     vec_path = MODELS_DIR / "vectorizer.pkl"
 
+    # Primary model (always Logistic Regression for explainability)
+    model_path = MODELS_DIR / "model.pkl"
     with open(model_path, "wb") as f:
-        pickle.dump(model, f)
+        pickle.dump(models[best_name], f)
+    print(f"    model.pkl      → {model_path}")
+
     with open(vec_path, "wb") as f:
         pickle.dump(tfidf, f)
+    print(f"    vectorizer.pkl → {vec_path}")
 
-    print(f"    model.pkl     → {model_path}")
-    print(f"    vectorizer.pkl→ {vec_path}")
-    print(f"\n✅  Training complete. Best model: {best_name}")
+    # Individual model files for multi-model comparison at inference time
+    _extra = {
+        "Logistic Regression":     "model_lr.pkl",
+        "Multinomial Naive Bayes": "model_nb.pkl",
+        "Linear SVC":              "model_svc.pkl",
+        "Passive Aggressive":      "model_pa.pkl",
+    }
+    for model_name, filename in _extra.items():
+        if model_name in models:
+            p = MODELS_DIR / filename
+            with open(p, "wb") as f:
+                pickle.dump(models[model_name], f)
+            print(f"    {filename:<20} → {p}")
+
+    print(f"\n✅  Training complete. Best model: {best_name}  |  TF-IDF: bigrams (1,2), max_features=50,000")
 
 
 def main():
@@ -154,7 +170,7 @@ def main():
     # Always use Logistic Regression per spec (explainability via coefficients)
     preferred = "Logistic Regression"
     chosen_name = preferred if preferred in trained else best_name
-    save_artifacts(trained[chosen_name], tfidf, chosen_name)
+    save_artifacts(trained, tfidf, chosen_name)
 
 
 if __name__ == "__main__":

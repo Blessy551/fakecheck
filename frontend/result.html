@@ -56,6 +56,23 @@
         </div>
       </div>
 
+      <!-- Model Consensus (populated by app.js when model_comparison is present) -->
+      <div class="card" id="model-comparison-card" style="display:none;">
+        <h3 style="font-size:15px; font-weight:500; margin:0 0 12px;">Model consensus</h3>
+        <table id="model-comparison-table" style="width:100%; font-size:13px; border-collapse:collapse;">
+          <thead>
+            <tr style="color: var(--color-muted); text-align:left;">
+              <th style="padding:6px 0; font-weight:500;">Model</th>
+              <th style="padding:6px 0; font-weight:500; text-align:center;">Verdict</th>
+              <th style="padding:6px 0; font-weight:500; text-align:center;">Confidence</th>
+              <th style="padding:6px 0; font-weight:500; text-align:center;">Agrees?</th>
+            </tr>
+          </thead>
+          <tbody id="model-comparison-tbody"></tbody>
+        </table>
+        <p id="consensus-summary" style="font-size:12px; margin:10px 0 0; color:var(--color-muted);"></p>
+      </div>
+
       <!-- Source metadata (only shown for URL checks) -->
       <div class="card" id="source-metadata-card" style="display:none;">
         <div class="section-title">Source Article</div>
@@ -120,6 +137,19 @@
       <div class="warning-banner" id="warning-banner">
         <span class="warn-icon">⚠️</span>
         <span id="warning-text"></span>
+      </div>
+
+      <!-- Collapsible model limitations -->
+      <div class="card" id="limitations-card" style="font-size:13px;">
+        <button id="limitations-toggle" style="background:none; border:none; cursor:pointer; font-size:13px; color:var(--color-muted); padding:0; display:flex; align-items:center; gap:6px;" onclick="document.getElementById('limitations-body').style.display = document.getElementById('limitations-body').style.display === 'none' ? 'block' : 'none'">
+          <span>ⓘ</span> About this model's limitations
+        </button>
+        <div id="limitations-body" style="display:none; margin-top:10px; line-height:1.7; color:var(--color-muted);">
+          <p style="margin:0 0 6px;"><strong style="color:var(--color-text);">Dataset:</strong> Trained on WELFake (72,134 English-language articles, mostly US/Western sources).</p>
+          <p style="margin:0 0 6px;"><strong style="color:var(--color-text);">Language:</strong> English only. Non-English text will produce unreliable results.</p>
+          <p style="margin:0 0 6px;"><strong style="color:var(--color-text);">Geographic bias:</strong> Indian regional news and non-Western political contexts are underrepresented in training data.</p>
+          <p style="margin:0;"><strong style="color:var(--color-text);">Confidence scores:</strong> Logistic Regression on TF-IDF can overstate confidence. A high percentage does not mean guaranteed accuracy.</p>
+        </div>
       </div>
 
       <!-- Verification Steps -->
