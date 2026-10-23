@@ -1,7 +1,7 @@
 # FakeCheck — ML-Powered Fake News Detector
 
 > **Team:** Abdul Razzaq · Aditya Reddy · Shashanka · Blessy Karen  
-> **Version:** 1.0 · April 2026
+> **Version:** 2.0 · October 2026
 
 FakeCheck lets anyone paste a news article (or upload a PDF) and instantly receive:
 - ✅ / ❌ **Real / Fake** verdict
@@ -87,30 +87,54 @@ Open `frontend/index.html` in your browser (no build step needed).
 
 ## API Reference
 
-### `POST /predict`
+### `POST /api/predict` — Text
 ```json
 // Request body
 { "text": "Full article text here..." }
 
 // Response
 {
-  "verdict":    "Fake",
-  "confidence": 0.94,
-  "top_words":  [
-    { "word": "breaking", "weight": 0.82, "direction": "fake" }
+  "verdict":              "Fake",
+  "confidence":           0.9441,
+  "confidence_tier":      "high",
+  "top_words":            [
+    { "word": "breaking", "contribution": 0.0812, "direction": "fake", "coef": 0.74, "tfidf": 0.109 }
   ],
-  "reasoning":  "This article contains high-frequency sensationalist terms...",
-  "warning":    "AI tools are not 100% accurate..."
+  "word_count_breakdown": { "real_word_count": 12, "fake_word_count": 27, "total_known_words": 39 },
+  "model_scores":         { "raw_label": 1, "prob_real": 0.0559, "prob_fake": 0.9441, "decision_score": 2.9131 },
+  "score_breakdown":      { "shown_words_real_push": 0.019, "shown_words_fake_push": 0.431 },
+  "model_metrics":        { "selected_algorithm": "Logistic Regression", "algorithms": [ ...] },
+  "model_comparison":     [],
+  "reasoning":            "The words 'breaking', 'secret', and 'exposed' had the strongest influence...",
+  "warning":              "AI tools are not 100% accurate..."
 }
 ```
 
-### `POST /predict/pdf`
-- `multipart/form-data` with field `pdf` (max 5 MB)
-- Returns same shape as above
+### `POST /api/predict/pdf` — PDF Upload
+- `multipart/form-data` with field `pdf` (max 5 MB, text-based PDFs only)
+- Returns same shape as above, plus `extracted_text` field
 
-### `GET /`
+### `POST /api/predict/url` — URL Scraping
 ```json
-{ "status": "ok", "service": "FakeCheck API", "version": "1.0" }
+// Request body
+{ "url": "https://www.bbc.com/news/article-title" }
+// Returns same shape as above, plus source_metadata:
+// { title, authors, publish_date, source_url, top_image }
+```
+
+### `GET /` — Root health check
+```json
+{ "status": "ok", "service": "FakeCheck API", "version": "2.0" }
+```
+
+### `GET /api/health` — Health check
+```json
+{ "status": "ok" }
+```
+
+### `GET /api/model-info` — Model metadata
+```json
+{ "model_type": "LogisticRegression", "vocabulary_size": 150000, "version": "2.0", "dataset": "WELFake (~72,000 articles)" }
 ```
 
 ---

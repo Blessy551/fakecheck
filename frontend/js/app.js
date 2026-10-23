@@ -17,8 +17,8 @@
 /* ─────────────────────────────────────────────────────────────
    CONFIG  (BUG-02 fix)
 ───────────────────────────────────────────────────────────── */
-// Auto-detect: blank on Vercel (same-origin), localhost:8000 in dev
-const API_BASE = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+// Auto-detect: blank on Vercel (same-origin), localhost:8000 in dev & file://
+const API_BASE = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ? 'http://localhost:8000'
   : '';
 
@@ -59,10 +59,10 @@ function showLoading(sub = 'Running ML inference…') {
   if (subEl)   subEl.textContent = sub;
   if (coldMsg) coldMsg.style.display = 'none';
 
-  // IMPROVE-06: show cold-start hint after 3 seconds
+  // IMPROVE-06: show cold-start hint after 8 seconds (avoids false-positive on warm server)
   _coldStartTimer = setTimeout(() => {
     if (coldMsg) coldMsg.style.display = 'block';
-  }, 3000);
+  }, 8000);
 }
 
 function hideLoading() {
@@ -389,7 +389,7 @@ function renderResults(result, rawText) {
   }
 
   // ── ML Internals card ──────────────────────────────────────
-  renderMLInternals(model_metrics, score_breakdown);
+  renderMLInternals(model_metrics, score_breakdown, model_scores);
 
   // ── Word count summary ───────────────────────────────────────
   renderWordCountSummary(word_count_breakdown);
@@ -429,7 +429,7 @@ function renderResults(result, rawText) {
   }
 
   // ── Model comparison consensus table ─────────────────────────────
-  renderModelComparison(result.model_comparison, verdict);
+  renderModelComparison(result.model_comparison, verdict, model_metrics);
 }
 
 /**
@@ -437,7 +437,7 @@ function renderResults(result, rawText) {
  * Shows a comparison table of all evaluated algorithms with their metrics.
  * Highlights the selected (chosen) algorithm.
  */
-function renderMLInternals(model_metrics, score_breakdown) {
+function renderMLInternals(model_metrics, score_breakdown, model_scores) {
   const grid = document.getElementById('ml-outputs-grid');
   if (!grid) return;
 
@@ -449,6 +449,49 @@ function renderMLInternals(model_metrics, score_breakdown) {
   const algorithms = model_metrics.algorithms;
   const selectedName = model_metrics.selected_algorithm || '';
   const selectionReason = model_metrics.selection_reason || '';
+
+  // Render raw model output cells if available
+  let rawOutputsHtml = '';
+  if (model_scores) {
+    const rawLabel = model_scores.raw_label === 1 ? 'Fake (1)' : 'Real (0)';
+    const labelClass = model_scores.raw_label === 1 ? 'fake' : 'real';
+    const probRealPct = ((model_scores.prob_real || 0) * 100).toFixed(1);
+    const probFakePct = ((model_scores.prob_fake || 0) * 100).toFixed(1);
+    const decScore = typeof model_scores.decision_score === 'number' ? model_scores.decision_score.toFixed(4) : 'N/A';
+    const decDir = (model_scores.decision_score || 0) > 0 ? 'Pushes Fake' : 'Pushes Real';
+    const decScoreClass = (model_scores.decision_score || 0) > 0 ? 'fake' : 'real';
+
+    rawOutputsHtml = `
+      <div class="ml-output-row" style="margin-bottom:1.25rem;">
+        <div class="ml-output-cell">
+          <div class="ml-output-label">Raw Label &middot; predict()</div>
+          <div class="ml-output-value">
+            <span class="ml-label-pill ${labelClass}">${rawLabel}</span>
+          </div>
+          <div class="ml-output-note">Direct binary threshold output from model weights before calibration.</div>
+        </div>
+
+        <div class="ml-output-cell">
+          <div class="ml-output-label">Probabilities &middot; predict_proba()</div>
+          <div class="ml-output-value proba-row">
+            <span class="proba-item real">Real: <strong>${probRealPct}%</strong></span>
+            <span class="proba-sep">/</span>
+            <span class="proba-item fake">Fake: <strong>${probFakePct}%</strong></span>
+          </div>
+          <div class="ml-output-note">Calibrated class probabilities summing to 100%.</div>
+        </div>
+
+        <div class="ml-output-cell">
+          <div class="ml-output-label">Decision Score &middot; decision_function()</div>
+          <div class="ml-output-value">
+            <span class="ml-decision-score ${decScoreClass}">${decScore}</span>
+            <span class="ml-decision-dir">${decDir}</span>
+          </div>
+          <div class="ml-output-note">${escapeHtml(model_scores.decision_note || 'Distance from the hyperplane separating Real and Fake.')}</div>
+        </div>
+      </div>
+    `;
+  }
 
   // Build table rows
   const rows = algorithms.map(algo => {
@@ -468,6 +511,7 @@ function renderMLInternals(model_metrics, score_breakdown) {
   }).join('');
 
   grid.innerHTML = `
+    ${rawOutputsHtml}
     <div class="algo-table-wrap">
       <table class="algo-metrics-table">
         <thead>
@@ -506,20 +550,29 @@ function renderMLInternals(model_metrics, score_breakdown) {
       <div class="breakdown-bar-row">
         <span class="breakdown-bar-label real">Real push</span>
         <div class="breakdown-bar-track">
-          <div class="breakdown-bar-fill real" style="width:${realPct}%"></div>
+          <div class="breakdown-bar-fill real" id="sb-bar-real" style="width:0%"></div>
         </div>
         <span class="breakdown-bar-val">${realPush.toFixed(4)}</span>
       </div>
       <div class="breakdown-bar-row">
         <span class="breakdown-bar-label fake">Fake push</span>
         <div class="breakdown-bar-track">
-          <div class="breakdown-bar-fill fake" style="width:${fakePct}%"></div>
+          <div class="breakdown-bar-fill fake" id="sb-bar-fake" style="width:0%"></div>
         </div>
         <span class="breakdown-bar-val">${fakePush.toFixed(4)}</span>
       </div>
     `;
 
     sbEl.style.display = 'block';
+    // Animate bars after paint
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const sbReal = document.getElementById('sb-bar-real');
+        const sbFake = document.getElementById('sb-bar-fake');
+        if (sbReal) sbReal.style.width = `${realPct}%`;
+        if (sbFake) sbFake.style.width = `${fakePct}%`;
+      });
+    });
   }
 }
 
@@ -543,6 +596,7 @@ function renderWordCountSummary(word_count_breakdown) {
   const realPct = totalCount > 0 ? ((realCount / totalCount) * 100).toFixed(1) : '0.0';
   const fakePct = totalCount > 0 ? ((fakeCount / totalCount) * 100).toFixed(1) : '0.0';
 
+  // Render at width:0 first, then animate via RAF (matches confidence bar behaviour)
   container.innerHTML = `
     <div class="wc-summary">
       <div class="wc-stat real">
@@ -565,8 +619,8 @@ function renderWordCountSummary(word_count_breakdown) {
     </div>
     <div class="wc-bar-wrap">
       <div class="wc-bar-track">
-        <div class="wc-bar-fill real" style="width:${realPct}%"></div>
-        <div class="wc-bar-fill fake" style="width:${fakePct}%"></div>
+        <div class="wc-bar-fill real" id="wc-bar-real" style="width:0%"></div>
+        <div class="wc-bar-fill fake" id="wc-bar-fake" style="width:0%"></div>
       </div>
       <div class="wc-bar-labels">
         <span class="wc-bar-label real">${realPct}% Real</span>
@@ -575,6 +629,15 @@ function renderWordCountSummary(word_count_breakdown) {
     </div>
     <p class="wc-note">These counts cover <strong>all ${totalCount} recognised vocabulary words</strong> found in the article body — not just the top 10. Each word is classified by whether its learned model weight pushes the verdict towards Real or Fake.</p>
   `;
+  // Animate bars after paint
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const rBar = document.getElementById('wc-bar-real');
+      const fBar = document.getElementById('wc-bar-fake');
+      if (rBar) rBar.style.width = `${realPct}%`;
+      if (fBar) fBar.style.width = `${fakePct}%`;
+    });
+  });
 }
 
 /**
@@ -612,32 +675,50 @@ function escapeRegex(str) {
  * Prepends a Logistic Regression (primary) row, then adds one row per
  * secondary model returned by the backend in `model_comparison`.
  */
-function renderModelComparison(modelComparison, primaryVerdict) {
+/**
+ * Render the model consensus card.
+ * Always shows at least the primary Logistic Regression row.
+ * If secondary models ran, their rows are appended.
+ * FIX-3: Card now shows even when secondary models aren't loaded.
+ */
+function renderModelComparison(modelComparison, primaryVerdict, modelMetrics) {
   const card    = document.getElementById('model-comparison-card');
   const tbody   = document.getElementById('model-comparison-tbody');
   const summary = document.getElementById('consensus-summary');
   if (!card || !tbody || !summary) return;
 
-  if (!modelComparison || modelComparison.length === 0) {
-    card.style.display = 'none';
-    return;
+  // Pull LR confidence from model_metrics if available
+  let lrConf = undefined;
+  if (modelMetrics && modelMetrics.algorithms) {
+    const lrAlgo = modelMetrics.algorithms.find(a => a.name === 'Logistic Regression');
+    if (lrAlgo) lrConf = lrAlgo.f1; // show F1 as proxy when proba unavailable
   }
 
-  // Logistic Regression row is always first (primary — no confidence shown separately)
-  const allModels = [
-    { name: 'Logistic Regression (primary)', verdict: primaryVerdict, agrees_with_primary: true }
-  ].concat(modelComparison);
+  // Always build the primary LR row
+  const primaryRow = {
+    name: 'Logistic Regression (primary)',
+    verdict: primaryVerdict,
+    confidence: lrConf,
+    agrees_with_primary: true,
+    isPrimary: true
+  };
+
+  const secModels = modelComparison || [];
+  const allModels = [primaryRow].concat(secModels);
 
   tbody.innerHTML = '';
   allModels.forEach(m => {
     const isFake       = m.verdict === 'Fake';
     const verdictColor = isFake ? '#E24B4A' : '#639922';
-    const agreeIcon    = m.name.includes('primary') ? '\u2014' : (m.agrees_with_primary ? '\u2713' : '\u2717');
+    const agreeIcon    = m.isPrimary ? '\u2014' : (m.agrees_with_primary ? '\u2713' : '\u2717');
     const agreeColor   = m.agrees_with_primary ? '#639922' : '#E24B4A';
-    const confStr      = m.confidence !== undefined ? (m.confidence * 100).toFixed(1) + '%' : '\u2014';
+    const confStr      = m.confidence !== undefined
+      ? (m.isPrimary ? `F1 ${(m.confidence * 100).toFixed(1)}%` : `${(m.confidence * 100).toFixed(1)}%`)
+      : '\u2014';
 
     const tr = document.createElement('tr');
     tr.style.borderTop = '0.5px solid var(--color-border-tertiary)';
+    if (m.isPrimary) tr.style.fontWeight = '600';
     tr.innerHTML = `
       <td style="padding:8px 0;">${escapeHtml(m.name)}</td>
       <td style="padding:8px 0; text-align:center; color:${verdictColor}; font-weight:500;">${escapeHtml(m.verdict)}</td>
@@ -647,11 +728,15 @@ function renderModelComparison(modelComparison, primaryVerdict) {
     tbody.appendChild(tr);
   });
 
-  const agreeCount = modelComparison.filter(m => m.agrees_with_primary).length;
-  const total      = modelComparison.length;
-  summary.textContent = agreeCount === total
-    ? `All ${total + 1} models agree on this verdict.`
-    : `${agreeCount + 1} of ${total + 1} models agree. Treat this result with extra caution.`;
+  if (secModels.length === 0) {
+    summary.textContent = 'Primary model only. Secondary models not loaded in this deployment.';
+  } else {
+    const agreeCount = secModels.filter(m => m.agrees_with_primary).length;
+    const total      = secModels.length;
+    summary.textContent = agreeCount === total
+      ? `All ${total + 1} models agree on this verdict.`
+      : `${agreeCount + 1} of ${total + 1} models agree. Treat this result with extra caution.`;
+  }
 
   card.style.display = 'block';
 }
