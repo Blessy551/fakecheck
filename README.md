@@ -1,8 +1,5 @@
 # FakeCheck — ML-Powered Fake News Detector
 
-> **Team:** Abdul Razzaq · Aditya Reddy · Shashanka · Blessy Karen  
-> **Version:** 2.0 · October 2026
-
 FakeCheck lets anyone paste a news article (or upload a PDF) and instantly receive:
 - ✅ / ❌ **Real / Fake** verdict
 - **Confidence percentage**
