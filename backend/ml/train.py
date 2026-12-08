@@ -135,6 +135,7 @@ def save_artifacts(models: dict, tfidf, best_name: str):
         pickle.dump(models[best_name], f)
     print(f"    model.pkl      → {model_path}")
 
+    tfidf.stop_words_ = None  # drop ~6M discarded n-grams (not used by transform); keeps vectorizer.pkl ~2 MB not ~110 MB
     with open(vec_path, "wb") as f:
         pickle.dump(tfidf, f)
     print(f"    vectorizer.pkl → {vec_path}")

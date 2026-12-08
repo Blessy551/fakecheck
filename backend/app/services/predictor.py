@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from app.services.preprocessor import clean_text
+from app.services.preprocessor import clean_text, clean_tokens_with_spans
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 
@@ -178,8 +178,12 @@ def predict(text: str, extracted_text: str | None = None) -> dict:
 
     # ── Explainability: top words by ACTUAL CONTRIBUTION ─────────────────────
     # Contribution = TF-IDF weight in THIS document × model coefficient
-    input_tokens = set(cleaned.split())
+    # Use the vectorizer's own analyzer so bigram features are included, not just single words
+    input_tokens = set(_tfidf.build_analyzer()(cleaned))
     top_words = _get_top_words_by_contribution(input_tokens, vec)
+
+    # ── Where each top term appears in the original text (for highlighting) ──
+    highlights = _find_highlight_spans(text, top_words)
 
     # ── Full-article word direction count (ALL tokens, not just top 10) ────────
     word_count_breakdown = _count_all_word_directions(input_tokens, vec)
@@ -233,6 +237,7 @@ def predict(text: str, extracted_text: str | None = None) -> dict:
         "confidence":           round(confidence, 4),
         "confidence_tier":      confidence_tier,
         "top_words":            top_words,
+        "highlights":           highlights,
         "word_count_breakdown": word_count_breakdown,
         "model_scores":         model_scores,
         "score_breakdown":      score_breakdown,
@@ -281,9 +286,9 @@ def _get_top_words_by_contribution(input_tokens: set[str], vec, n: int = 10) -> 
         if tfidf_val == 0.0:
             continue  # word not represented in this doc's TF-IDF
 
-        # The signed contribution: positive → real push, negative → fake push
+        # The signed contribution: positive → fake push (class 1 = Fake), negative → real push
         signed_contribution = coef_val * tfidf_val
-        direction = "real" if signed_contribution > 0 else "fake"
+        direction = "fake" if signed_contribution > 0 else "real"
 
         hits.append({
             "word":         token,
@@ -298,6 +303,44 @@ def _get_top_words_by_contribution(input_tokens: set[str], vec, n: int = 10) -> 
     # Sort by actual contribution (what truly moved the verdict), largest first
     hits.sort(key=lambda x: x["contribution"], reverse=True)
     return hits[:n]
+
+
+def _find_highlight_spans(text: str, top_words: list[dict]) -> list[dict]:
+    """
+    Map each top term back to character spans in the original text.
+
+    Terms are cleaned forms ("mainstream medium") and may be word pairs, so a
+    plain text search can't find them in "mainstream media". Instead, re-run
+    the same cleaning while keeping offsets, and match terms against
+    consecutive cleaned tokens. A pair's span covers everything between its
+    two words (e.g. stopwords that cleaning removed).
+
+    Returns non-overlapping spans sorted by position. Where terms overlap,
+    word pairs win over single words (the pair carries more context), then
+    the larger contribution wins (top_words is already sorted by it).
+    """
+    tokens = clean_tokens_with_spans(text)
+    lemmas = [t[0] for t in tokens]
+    taken: list[tuple[int, int]] = []
+    spans: list[dict] = []
+
+    ordered = sorted(top_words, key=lambda w: -len(w["word"].split()))  # stable: keeps contribution order
+    for w in ordered:
+        parts = w["word"].split()
+        k = len(parts)
+        if k == 0:
+            continue
+        for i in range(len(lemmas) - k + 1):
+            if lemmas[i:i + k] != parts:
+                continue
+            start, end = tokens[i][1], tokens[i + k - 1][2]
+            if any(start < e and s < end for s, e in taken):
+                continue
+            taken.append((start, end))
+            spans.append({"start": start, "end": end, "word": w["word"], "direction": w["direction"]})
+
+    spans.sort(key=lambda x: x["start"])
+    return spans
 
 
 def _count_all_word_directions(input_tokens: set[str], vec) -> dict:
@@ -325,9 +368,9 @@ def _count_all_word_directions(input_tokens: set[str], vec) -> dict:
 
         contribution = float(coefs[idx]) * float(vec_arr[idx])
         if contribution > 0:
-            real_count += 1
-        elif contribution < 0:
             fake_count += 1
+        elif contribution < 0:
+            real_count += 1
 
     return {
         "real_word_count":  real_count,

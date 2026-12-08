@@ -71,3 +71,26 @@ def clean_text(text: str) -> str:
     ]
 
     return " ".join(tokens)
+
+
+def clean_tokens_with_spans(text: str) -> list[tuple[str, int, int]]:
+    """
+    Same cleaning as clean_text(), but keeps where each surviving token sits in
+    the ORIGINAL text, so the UI can highlight model terms (which are lemmatised
+    and may be word pairs) in the article the user actually submitted.
+
+    Returns a list of (lemma, start, end) character offsets into `text`.
+    """
+    if not isinstance(text, str):
+        text = str(text)
+
+    # Lowercase char by char so offsets stay aligned with the original text
+    lowered = "".join(c.lower() if len(c.lower()) == 1 else " " for c in text)
+
+    spans = []
+    for m in re.finditer(r"[a-z]+", lowered):
+        tok = m.group()
+        if tok in _stop_words or len(tok) <= 1:
+            continue
+        spans.append((_lemmatizer.lemmatize(tok), m.start(), m.end()))
+    return spans

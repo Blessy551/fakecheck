@@ -143,12 +143,12 @@ Open `frontend/index.html` in your browser (no build step needed).
 
 | Model                   | Accuracy | Precision | Recall | F1     |
 |-------------------------|----------|-----------|--------|--------|
-| Logistic Regression     | 0.9416   | 0.9463    | 0.9430 | 0.9446 |
-| Linear SVC              | 0.9387   | 0.9438    | 0.9399 | 0.9418 |
-| Passive Aggressive      | 0.9352   | 0.9409    | 0.9354 | 0.9381 |
-| Multinomial Naive Bayes | 0.9184   | 0.9301    | 0.9067 | 0.9183 |
+| Logistic Regression     | 0.9514   | 0.9467    | 0.9578 | 0.9522 |
+| Linear SVC              | 0.9692   | 0.9647    | 0.9747 | 0.9696 |
+| Passive Aggressive      | 0.9681   | 0.9633    | 0.9740 | 0.9686 |
+| Multinomial Naive Bayes | 0.8816   | 0.8657    | 0.9062 | 0.8855 |
 
-> Evaluated on a 20% held-out split of WELFake (72,134 articles). Selected model is Logistic Regression for coefficient-level explainability.
+> Evaluated on a 20% held-out split of WELFake (71,537 articles after dropping rows with a null title or text; Hugging Face copy `davanstrien/WELFake`), TF-IDF bigrams (1,2), max_features=50,000. Selected model is Logistic Regression for coefficient-level explainability; it is not the top scorer on this split (Linear SVC and Passive Aggressive are higher).
 
 ### Cross-Validation Results (5-Fold Stratified CV)
 
@@ -162,10 +162,20 @@ Outputs `backend/app/models/cv_metrics.json`, `confusion_matrix.png`, and `calib
 
 | Metric    | Mean (5-Fold) | ± Std   |
 |-----------|---------------|---------|
-| Accuracy  | *run script*  | —       |
-| Precision | *run script*  | —       |
-| Recall    | *run script*  | —       |
-| F1        | *run script*  | —       |
+| Accuracy  | 0.9551        | 0.0012  |
+| Precision | 0.9513        | 0.0026  |
+| Recall    | 0.9613        | 0.0012  |
+| F1        | 0.9563        | 0.0011  |
+
+| Fold | Accuracy | Precision | Recall | F1     |
+|------|----------|-----------|--------|--------|
+| 1    | 0.9563   | 0.9519    | 0.9630 | 0.9575 |
+| 2    | 0.9542   | 0.9500    | 0.9608 | 0.9554 |
+| 3    | 0.9541   | 0.9495    | 0.9612 | 0.9554 |
+| 4    | 0.9568   | 0.9561    | 0.9595 | 0.9578 |
+| 5    | 0.9542   | 0.9488    | 0.9622 | 0.9555 |
+
+> Logistic Regression only. Run on 71,537 rows (72,134 minus rows with a null title or text), using the Hugging Face copy of WELFake (`davanstrien/WELFake`). Precision/recall are for label 1 (Fake).
 
 > TF-IDF fit **inside each fold** (no data leakage). Confusion matrix and calibration reliability diagram are saved as PNG files in `backend/app/models/`.
 
@@ -188,7 +198,7 @@ Outputs `backend/app/models/cv_metrics.json`, `confusion_matrix.png`, and `calib
 | Geographic bias | WELFake contains predominantly US and Western European news sources. Indian regional news, local language publications, and non-Western political contexts are not represented in training data. See [docs/bias_report.md](docs/bias_report.md) for documented test results on 20 Indian news cases. |
 | Temporal cutoff | Training data has a fixed cutoff. Emerging misinformation patterns, new events, or evolving language are not captured. |
 | Domain | Model works best on general political, health, and social news. Highly technical domains (finance, science, sports) may not perform as well. |
-| Confidence calibration | Logistic Regression on TF-IDF features can produce overconfident probability scores. A 95% confidence result does not mean 95% certainty of ground truth. |
+| Confidence calibration | Confidence scores are not calibrated probabilities. On WELFake itself the 5-fold CV reliability diagram (`backend/app/models/calibration_plot.png`) shows the model is somewhat *under*confident. On out-of-distribution text it can be strongly *over*confident: on the 20 Indian news cases mean confidence was 0.82 against 40% accuracy (see [docs/bias_report.md](docs/bias_report.md)). A 95% confidence result does not mean 95% certainty of ground truth. |
 
 > **Always cross-verify** results with Snopes, FactCheck.org, or AFP Fact Check before drawing conclusions.
 

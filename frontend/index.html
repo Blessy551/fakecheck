@@ -11,21 +11,14 @@
 
   <!-- ── Navbar ──────────────────────────────────────────────── -->
   <nav class="navbar" role="navigation" aria-label="Main navigation">
-    <a href="index.html" class="navbar-brand" id="navbar-logo">
-      <div class="brand-icon" aria-hidden="true">🔍</div>
-      <span>FakeCheck</span>
-    </a>
-    <span class="navbar-tagline">ML-Powered News Verification</span>
+    <a href="index.html" class="navbar-brand" id="navbar-logo">FakeCheck</a>
   </nav>
 
   <!-- ── Hero ────────────────────────────────────────────────── -->
   <main>
     <section class="hero">
-      <h1>Is this news <span>real or fake?</span></h1>
-      <p class="hero-sub">
-        Paste an article, upload a PDF, or drop in a URL. Our ML model analyses
-        the text and gives you an instant, explainable verdict — in seconds.
-      </p>
+      <h1>Is this news real or fake?</h1>
+      <p class="hero-sub">Paste an article, upload a PDF, or enter a URL.</p>
     </section>
 
     <!-- ── Input Card ──────────────────────────────────────────── -->
@@ -35,13 +28,13 @@
         <!-- ── Tab Bar ────────────────────────────────────────── -->
         <div class="tab-bar" role="tablist" aria-label="Input method">
           <button class="tab-btn active" id="tab-text" role="tab" aria-selected="true"  aria-controls="panel-text" data-tab="text">
-            <span>📝</span> Text
+            Text
           </button>
           <button class="tab-btn"        id="tab-pdf"  role="tab" aria-selected="false" aria-controls="panel-pdf"  data-tab="pdf">
-            <span>📄</span> PDF
+            PDF
           </button>
           <button class="tab-btn"        id="tab-url"  role="tab" aria-selected="false" aria-controls="panel-url"  data-tab="url">
-            <span>🔗</span> URL
+            URL
           </button>
         </div>
 
@@ -50,12 +43,11 @@
           <!-- ── Text Panel ──────────────────────────────────── -->
           <div class="tab-panel active" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
             <div class="form-group">
-              <label class="form-label" for="article-text">Paste article text</label>
+              <label class="form-label" for="article-text">Article text</label>
               <textarea
                 id="article-text"
                 name="text"
-                placeholder="Paste your article headline and body text here…"
-                aria-label="Article text input"
+                placeholder="Paste the headline and body text"
               ></textarea>
               <div class="char-count" id="char-count">0 characters</div>
             </div>
@@ -65,11 +57,8 @@
           <div class="tab-panel" id="panel-pdf" role="tabpanel" aria-labelledby="tab-pdf">
             <div class="form-group">
               <label class="pdf-upload-label" for="pdf-upload" id="pdf-label">
-                <span id="pdf-icon">📄</span>
-                <div>
-                  <div id="pdf-label-text" style="font-weight:600;">Click to upload a PDF</div>
-                  <div style="font-size:.8rem;margin-top:.2rem;color:var(--color-muted);">Max 5 MB · Text-based PDFs only</div>
-                </div>
+                <div id="pdf-label-text">Click to upload a PDF</div>
+                <div class="pdf-hint">Text-based PDFs up to 5 MB</div>
               </label>
               <input
                 type="file"
@@ -84,18 +73,16 @@
           <!-- ── URL Panel ───────────────────────────────────── -->
           <div class="tab-panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url">
             <div class="form-group">
-              <label class="form-label" for="article-url">Enter news article URL</label>
+              <label class="form-label" for="article-url">Article URL</label>
               <input
                 type="url"
                 id="article-url"
                 name="url"
                 class="url-input"
-                placeholder="https://www.bbc.com/news/article-title..."
-                aria-label="News article URL"
+                placeholder="https://"
                 autocomplete="off"
                 spellcheck="false"
               />
-              <p class="url-hint">Paste any publicly accessible news article link. The article text will be scraped and analysed.</p>
             </div>
           </div>
 
@@ -110,36 +97,15 @@
 
           <!-- Submit -->
           <button type="submit" class="btn btn-primary" id="submit-btn">
-            <span>🔬</span> Check Article
+            Check article
           </button>
 
           <p class="disclaimer">
-            FakeCheck is an AI tool. Always verify with trusted sources.
+            Results can be wrong. Verify with trusted sources.
           </p>
         </form>
       </div>
 
-      <!-- ── How it works ───────────────────────────────────── -->
-      <div class="how-it-works">
-        <div class="card how-card">
-          <div class="how-icon">📋</div>
-          <div class="how-title">1. Input</div>
-          <div class="how-sub">Text, PDF or URL</div>
-          <div class="how-tech">Auto-scraped · Max 5 MB</div>
-        </div>
-        <div class="card how-card">
-          <div class="how-icon">🤖</div>
-          <div class="how-title">2. ML Analysis</div>
-          <div class="how-sub">TF-IDF + Logistic Regression</div>
-          <div class="how-tech">94.5% F1 · 72k articles</div>
-        </div>
-        <div class="card how-card">
-          <div class="how-icon">✅</div>
-          <div class="how-title">3. Verdict</div>
-          <div class="how-sub">Real / Fake + confidence</div>
-          <div class="how-tech">Explainable · Word-level</div>
-        </div>
-      </div>
     </div>
   </main>
 
@@ -150,22 +116,13 @@
     <div class="loading-text">Analysing article…</div>
     <div class="loading-sub" id="loading-sub">Running ML inference</div>
     <div class="cold-start-msg" id="cold-start-msg" style="display:none;">
-      ☕ Cold-start detected — the server is warming up. This may take 20–30 seconds on first use.
+      The server is starting up. The first check can take 20 to 30 seconds.
     </div>
   </div>
 
   <script src="js/history.js"></script>
   <script src="js/app.js"></script>
 
-  <footer class="footer">
-    <div class="footer-inner">
-      <span class="footer-logo">🔍 FakeCheck v2.0</span>
-      <span class="footer-sep">·</span>
-      <span>Abdul Razzaq &nbsp;·&nbsp; Aditya Reddy &nbsp;·&nbsp; Shashanka &nbsp;·&nbsp; Blessy Karen</span>
-      <span class="footer-sep">·</span>
-      <span>WELFake dataset &nbsp;·&nbsp; LR 94.5% F1</span>
-    </div>
-  </footer>
 
 </body>
 </html>

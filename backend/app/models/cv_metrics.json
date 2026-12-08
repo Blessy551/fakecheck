@@ -1,0 +1,67 @@
+{
+  "_note": "5-Fold Stratified Cross-Validation on the full WELFake dataset. TF-IDF fit inside each fold (no leakage). Model: Logistic Regression (C=1.0, lbfgs). Label 1 = Fake, Label 0 = Real.",
+  "method": "StratifiedKFold",
+  "n_splits": 5,
+  "model": "Logistic Regression",
+  "tfidf": "bigrams (1,2), max_features=50000",
+  "dataset_size": 71537,
+  "mean": {
+    "accuracy": 0.9551,
+    "precision": 0.9513,
+    "recall": 0.9613,
+    "f1": 0.9563
+  },
+  "std": {
+    "accuracy": 0.0012,
+    "precision": 0.0026,
+    "recall": 0.0012,
+    "f1": 0.0011
+  },
+  "per_fold": [
+    {
+      "fold": 1,
+      "accuracy": 0.9563,
+      "precision": 0.9519,
+      "recall": 0.963,
+      "f1": 0.9575,
+      "train_size": 57229,
+      "test_size": 14308
+    },
+    {
+      "fold": 2,
+      "accuracy": 0.9542,
+      "precision": 0.95,
+      "recall": 0.9608,
+      "f1": 0.9554,
+      "train_size": 57229,
+      "test_size": 14308
+    },
+    {
+      "fold": 3,
+      "accuracy": 0.9541,
+      "precision": 0.9495,
+      "recall": 0.9612,
+      "f1": 0.9554,
+      "train_size": 57230,
+      "test_size": 14307
+    },
+    {
+      "fold": 4,
+      "accuracy": 0.9568,
+      "precision": 0.9561,
+      "recall": 0.9595,
+      "f1": 0.9578,
+      "train_size": 57230,
+      "test_size": 14307
+    },
+    {
+      "fold": 5,
+      "accuracy": 0.9542,
+      "precision": 0.9488,
+      "recall": 0.9622,
+      "f1": 0.9555,
+      "train_size": 57230,
+      "test_size": 14307
+    }
+  ]
+}

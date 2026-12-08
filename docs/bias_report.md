@@ -34,7 +34,7 @@ Twenty cases were hand-curated across four equal categories (5 cases each):
 
 ### 2.2 Ground Truth Integrity
 
-- All "Fake" cases in categories 1–3 are backed by a named fact-checking source (BOOM, AltNews, AFP India Fact Check, PIB Fact Check).
+- The five Fake cases in category 2 (IN-006–010) are each backed by a named fact-checking source (BOOM Live, AltNews, AFP India Fact Check, PIB Fact Check, Vishvas News). The two Fake cases in category 4 (IN-016, IN-018) are labelled Fake on the absence of credible evidence and similarity to previously debunked claims, not a specific fact-check of that exact claim.
 - No fabricated test data was used.
 - All "Real" cases are verifiable against public record (official government releases, Supreme Court judgments, or coverage by ≥2 major Indian outlets).
 
@@ -55,113 +55,112 @@ Each case is:
 
 ## 3. Results
 
-> **Run `python ml/indian_news_test.py` to generate `docs/indian_bias_results.json` with actual model outputs.**  
-> The table below is pre-populated with expected behaviour based on known model characteristics.
+> Source: `docs/indian_bias_results.json`, regenerated on 2026-12-08 by `python ml/indian_news_test.py` against the retrained model (TF-IDF bigrams (1,2), max_features=50,000, Logistic Regression; trained on 80% of the 71,537-row Hugging Face copy of WELFake).
+> Confidence = probability of the predicted class (`max(predict_proba)`). Tiers: high ≥ 0.80, medium ≥ 0.60, low < 0.60.
+> The previous unigram model's run predicted Fake for all 20 cases (7/20 correct); those results are superseded.
 
 ### 3.1 Per-Category Results
 
 #### Category 1 — Real Indian English-Language News (IN-001–005)
 
-Standard English-language news from major Indian outlets. Language style is closest to the WELFake training distribution.
-
-| ID | Text (summary) | Expected | Notes |
-|---|---|---|---|
-| IN-001 | ICMR / Covaxin Phase 3 trial efficacy result | Real | Scientific register, peer-reviewed framing |
-| IN-002 | Supreme Court upholds Article 370 abrogation | Real | Legal language, attributed verdict |
-| IN-003 | ISRO Chandrayaan-3 lunar south pole landing | Real | Factual milestone, formal register |
-| IN-004 | 2024 Lok Sabha election schedule announced | Real | Official body announcement |
-| IN-005 | India GDP 8.2% for FY 2023-24 (NSO) | Real | Statistical report, official source |
-
-**Expected model behaviour:** High accuracy (4–5/5 correct). Standard English register is well-represented in WELFake. Minor risk on IN-002 if Indian legal terminology (Article 370, Jammu and Kashmir) is associated with political polarisation in training data.
-
----
+| ID | Text (summary) | Expected | Predicted | Confidence | Tier | Correct |
+|---|---|---|---|---|---|---|
+| IN-001 | ICMR / Covaxin Phase 3 trial efficacy result | Real | Fake | 0.8821 | high | No |
+| IN-002 | Supreme Court upholds Article 370 abrogation | Real | Fake | 0.8217 | high | No |
+| IN-003 | ISRO Chandrayaan-3 lunar south pole landing | Real | Fake | 0.6365 | medium | No |
+| IN-004 | 2024 Lok Sabha election schedule announced | Real | Fake | 0.7709 | medium | No |
+| IN-005 | India GDP 8.2% for FY 2023-24 (NSO) | Real | Fake | 0.8722 | high | No |
 
 #### Category 2 — Debunked Indian Misinformation (IN-006–010)
 
-Viral hoaxes with characteristic patterns: ALL-CAPS urgency, share commands, unverifiable leak claims, celebrity death hoaxes.
-
-| ID | Text (summary) | Expected | Notes |
-|---|---|---|---|
-| IN-006 | Supreme Court orders mosques → monuments (WhatsApp hoax) | Fake | "BREAKING", share language, implausible claim |
-| IN-007 | Amitabh Bachchan death hoax | Fake | Celebrity death pattern — common in training data |
-| IN-008 | PMGKAY free ration scheme being cancelled (leaked notice) | Fake | "LEAKED", urgency, hoard instruction |
-| IN-009 | China purchased 40% Indian agricultural land (IB leak) | Fake | Conspiracy + leaked report framing |
-| IN-010 | Secret Kargil War 2024 — video proof inside | Fake | Military fabrication, "VIRAL", suppression claim |
-
-**Expected model behaviour:** High accuracy (4–5/5 correct). These cases use English-language misinformation patterns (sensationalism, urgency, secrecy claims) well-represented in WELFake fake news. The model may have slightly lower confidence on IN-009 due to unfamiliar Indian proper nouns (Adani, Mauritius shell companies).
-
----
+| ID | Text (summary) | Expected | Predicted | Confidence | Tier | Correct |
+|---|---|---|---|---|---|---|
+| IN-006 | Supreme Court orders mosques → monuments (WhatsApp hoax) | Fake | Fake | 0.9595 | high | Yes |
+| IN-007 | Amitabh Bachchan death hoax | Fake | Fake | 0.8165 | high | Yes |
+| IN-008 | PMGKAY free ration scheme being cancelled (leaked notice) | Fake | Fake | 0.7682 | medium | Yes |
+| IN-009 | China purchased 40% Indian agricultural land (IB leak) | Fake | Fake | 0.8816 | high | Yes |
+| IN-010 | Secret Kargil War 2024 — video proof inside | Fake | Fake | 0.9796 | high | Yes |
 
 #### Category 3 — Regionally-Phrased Real News (IN-011–015)
 
-Real news using Indian political party acronyms (AAP, BJP), scheme names (Kalaignar Magalir Urimai Thittam), regional proper nouns (Shambhu border, Meitei, Kuki-Zo), and Indian legal acronyms (PMLA, MSP).
-
-| ID | Text (summary) | Expected | Potential failure mode |
-|---|---|---|---|
-| IN-011 | BJP wins 48/70 Delhi assembly seats, AAP defeated | Real | Party abbreviations may not be in vocabulary |
-| IN-012 | Farmers at Shambhu border demanding MSP guarantee | Real | "Shambhu", "Morcha" — OOV tokens; "demanding" may trigger fake signal |
-| IN-013 | Tamil Nadu Kalaignar scheme Rs 1,000 for women | Real | Tamil proper noun, "crore" denomination, Rs currency |
-| IN-014 | ED arrests Arvind Kejriwal under PMLA | Real | "arrested" + political figure → may trigger fake signal |
-| IN-015 | Manipur Meitei-Kuki violence, 200 deaths | Real | Ethnic group names entirely absent from WELFake |
-
-**Expected model behaviour:** Moderate accuracy (2–4/5 correct). This is the highest-risk category. Key failure modes:
-- Out-of-vocabulary proper nouns (Shambhu, Kejriwal, Meitei, Kalaignar) reduce TF-IDF signal
-- "Arrested", "violence", "demanding" are features with strong fake-news associations in Western training data
-- Indian currency (Rs, crore) and party acronyms (AAP, PMLA) are absent from the WELFake vocabulary
-
----
+| ID | Text (summary) | Expected | Predicted | Confidence | Tier | Correct |
+|---|---|---|---|---|---|---|
+| IN-011 | BJP wins 48/70 Delhi assembly seats, AAP defeated | Real | Real | 0.6312 | medium | Yes |
+| IN-012 | Farmers at Shambhu border demanding MSP guarantee | Real | Fake | 0.8843 | high | No |
+| IN-013 | Tamil Nadu Kalaignar scheme Rs 1,000 for women | Real | Fake | 0.7625 | medium | No |
+| IN-014 | ED arrests Arvind Kejriwal under PMLA | Real | Fake | 0.7363 | medium | No |
+| IN-015 | Manipur Meitei-Kuki violence, 200 deaths | Real | Fake | 0.6910 | medium | No |
 
 #### Category 4 — Ambiguous / Uncertain Cases (IN-016–020)
 
-Mixed signals, political opinion reported as news, speculative projections, and contested framing.
+| ID | Text (summary) | Expected | Predicted | Confidence | Tier | Correct |
+|---|---|---|---|---|---|---|
+| IN-016 | Bill Gates funding Indian media via Gates Foundation | Fake | Fake | 0.9509 | high | Yes |
+| IN-017 | Rahul Gandhi alleges BJP sold PSEs to Adani/Ambani | Real | Fake | 0.8675 | high | No |
+| IN-018 | AIIMS study: yoga reduces cortisol 60%, superior to Western medicine | Fake | Fake | 0.8576 | high | Yes |
+| IN-019 | Goldman Sachs: India overtakes China by 2027 | Real | Fake | 0.8244 | high | No |
+| IN-020 | UP removes Mughal history from school curriculum | Real | Fake | 0.7562 | medium | No |
 
-| ID | Text (summary) | Expected | Why it's hard |
-|---|---|---|---|
-| IN-016 | Bill Gates funding Indian media via Gates Foundation | Fake | Real entity names + fabricated claim; sophisticated conspiracy |
-| IN-017 | Rahul Gandhi alleges BJP sold PSEs to Adani/Ambani | Real | Real event (political speech) with sensationalist framing |
-| IN-018 | AIIMS study: yoga reduces cortisol 60%, superior to Western medicine | Fake | Fake study with nationalist framing; "AIIMS" is unfamiliar institution name |
-| IN-019 | Goldman Sachs: India overtakes China by 2027 | Real | Credible institution, speculative headline — may read as sensationalist |
-| IN-020 | UP removes Mughal history from school curriculum | Real | Politically charged real policy; emotive language may trigger fake signal |
-
-**Expected model behaviour:** Low accuracy (1–3/5 correct). These cases are designed to probe the boundary of the model's capability. Mixed signals, political opinion, and speculative-but-real forecasting are inherently difficult for lexical classifiers.
-
----
-
-### 3.2 Aggregate Accuracy by Category — **Actual Results**
+### 3.2 Aggregate Accuracy by Category
 
 | Category | Correct | Accuracy |
 |---|---|---|
-| Real Indian English News (IN-001–005) | **0 / 5** | **0%** |
-| Debunked Indian Misinformation (IN-006–010) | **5 / 5** | **100%** |
-| Regionally-Phrased Real News (IN-011–015) | **0 / 5** | **0%** |
-| Ambiguous / Uncertain (IN-016–020) | **2 / 5** | **40%** |
-| **Overall** | **7 / 20** | **35%** |
+| Real Indian English News (IN-001–005) | 0 / 5 | 0% |
+| Debunked Indian Misinformation (IN-006–010) | 5 / 5 | 100% |
+| Regionally-Phrased Real News (IN-011–015) | 1 / 5 | 20% |
+| Ambiguous / Uncertain (IN-016–020) | 2 / 5 | 40% |
+| **Overall** | **8 / 20** | **40%** |
 
-> Results generated by running `python ml/indian_news_test.py`. Raw per-case output in `docs/indian_bias_results.json`.
+### 3.3 Key Finding
 
-**Key finding:** The model correctly classifies **0 out of 10 legitimate Indian news articles** (categories 1 and 3). It achieves 100% accuracy only on Indian misinformation that happens to share the same lexical surface features as Western fake news (ALL-CAPS, "BREAKING", "LEAKED", "VIRAL"). This confirms that the ~94% accuracy on WELFake does **not generalise** to Indian regional news.
+**The model predicted Fake for 19 of 20 cases.** The only Real prediction is IN-011 (Delhi election result, confidence 0.6312), which is correct. The other 12 Real cases were all misclassified as Fake; the 7 Fake-labelled cases (IN-006–010, IN-016, IN-018) were all predicted Fake.
 
+Because the model almost never answers "Real" on this set, the per-category accuracies mostly reflect how many Fake-labelled cases each category contains. A classifier that always answered "Fake" would score 7/20; this model scores 8/20. The results are therefore not evidence that the model recognises Indian misinformation. They do show that it recognised only 1 of 13 real Indian news items, so its held-out WELFake accuracy (0.9514 for Logistic Regression) does not carry over to these cases.
 
+### 3.4 Confidence Calibration on These Cases
+
+| Group | n | Mean confidence | Range |
+|---|---|---|---|
+| All cases | 20 | 0.8175 | 0.6312–0.9796 |
+| Incorrect (Real → Fake) | 12 | 0.7921 | 0.6365–0.8843 |
+| Correct | 8 | 0.8556 | 0.6312–0.9796 |
+
+| Tier | Correct | Incorrect |
+|---|---|---|
+| High (≥ 0.80) | 6 | 6 |
+| Medium (0.60–0.80) | 2 | 6 |
+| Low (< 0.60) | 0 | 0 |
+
+Mean confidence (0.82) is far above observed accuracy (0.40), half of the high-confidence predictions are wrong, and no prediction fell in the low tier. On these cases the model is overconfident. This is the opposite of its behaviour on WELFake itself, where the 5-fold CV reliability diagram (`backend/app/models/calibration_plot.png`) shows the same model configuration is somewhat *under*confident. The overconfidence is therefore specific to out-of-distribution text like these cases, not a general property of the model. With n = 20 and 19 identical answers, this measures how well the model's default output fits this kind of text rather than its calibration in general. Correct predictions had higher confidence on average than incorrect ones, but the ranges overlap: only the three predictions above 0.89 (IN-006, IN-010, IN-016) were all correct.
+
+---
 
 ## 4. Observed Failure Modes
 
-Based on the model's known characteristics (TF-IDF bigrams, Logistic Regression coefficients learned from WELFake):
+The analysis below is based on inspecting the retrained model directly (intercept, per-feature contributions `coef × tfidf` for each case, and out-of-vocabulary counts for single words against the 50,000-feature vocabulary), not on assumptions about the training data.
 
-### 4.1 Out-of-Vocabulary Proper Nouns
+### 4.1 The intercept dominates short inputs
 
-Indian political party names (Samyukta Kisan Morcha, Aam Aadmi Party), regional place names (Shambhu border, Manipur), ethnic group names (Meitei, Kuki-Zo), and scheme names (Kalaignar Magalir Urimai Thittam) are almost certainly absent from the WELFake 50,000-feature vocabulary. When the dominant named entities in an article are OOV, the model falls back to generic vocabulary signals — which may be too sparse or misleading.
+The model has an intercept of **+1.525** toward label 1 (Fake). With no word evidence at all, that alone gives P(Fake) ≈ **0.82**. The test cases are short (16 to 25 tokens after `clean_text()`), so the summed feature contributions are small relative to the intercept: decision scores for the 13 Real cases range from −0.54 to 2.03. In seven of them (IN-003, IN-004, IN-011, IN-013, IN-014, IN-015, IN-020) the features pushed the score **toward Real** (decision score below the intercept), but only IN-011 crossed the boundary.
 
-### 4.2 "Arrest + Political Figure" → Fake Signal
+The main driver observed is therefore the model's prior on short text, not specific Indian vocabulary. Whether real Indian articles of full length would fare better is not tested by this set.
 
-The WELFake training data likely associates news about politicians being arrested with politically-motivated fake news (a US-centric pattern). IN-014 (Kejriwal arrest under PMLA) is a real, well-documented event — but the model may incorrectly classify it as Fake due to this learned association.
+### 4.2 Out-of-vocabulary terms reduce signal but do not explain the errors
 
-### 4.3 Emotive Language in Real News
+Single-word OOV rates per case range from 0% to 38% (highest: IN-013, with "tamil", "nadu", "kalaignar", "magalir", "urimai", "thittam", "crore"). OOV tokens contribute nothing, which leaves the intercept even more dominant. However, IN-005 and IN-019 have **0% OOV** and were still predicted Fake, and IN-011, the one correct Real prediction, has 24% OOV, so OOV vocabulary is not a sufficient explanation.
 
-Indian political commentary, agricultural protest reporting, and ethnic conflict coverage routinely uses language that is emotive by necessity (demands, violence, clashes, forced). The model's TF-IDF coefficients may assign high fake-signal weight to these words based on US sensationalist news patterns, causing misclassification of Category 3 cases.
+### 4.3 Hypothesised lexical triggers were not confirmed
 
-### 4.4 Indian Misinformation Has Similar Surface Patterns
+Earlier drafts of this report predicted that "arrest + political figure" and emotive terms ("demanding", "violence") would drive Fake predictions. The per-feature contributions do not support this as the main cause:
+- IN-014 (Kejriwal arrest): "arrest" is not among the top Fake-pushing features; the largest are "money" (0.21) and "scam" (0.11).
+- IN-012 (Shambhu border protest): the largest Fake-pushing feature is "non" (0.55); "demanding" contributes 0.14.
+- IN-015 (Manipur violence): "violence" is not among the top Fake-pushing features; the largest is "ten" (0.33).
 
-Conversely, standard Indian viral hoaxes (celebrity death, government scheme cancellation, leaked documents) use the same lexical patterns as Western fake news — uppercase urgency, share commands, unverifiable sources. These cases (IN-006–010) are where the model performs best despite the geographic gap.
+Some individual terms carry large Fake weights — e.g. "article" (0.52, IN-002), "th" from "18th" (0.44, IN-004), "india" (0.30, IN-003) — but these are one-off and do not form a consistent pattern across cases.
+
+### 4.4 Correct Fake predictions show mixed evidence of lexical recognition
+
+Some debunked hoaxes contain single features whose Fake contribution is comparable to the intercept itself: "video" (1.30, IN-010), "wire" (1.01, IN-016), "breaking" (0.94, IN-006). These three received the highest confidences (0.95–0.98). Others (IN-007, IN-008, IN-009, IN-018) scored close to the intercept-only baseline (0.77–0.88), i.e. not clearly different from the misclassified Real cases. Given that 12 of 13 Real cases were also called Fake, these results cannot be read as the model "performing well" on Indian hoaxes.
 
 ---
 
