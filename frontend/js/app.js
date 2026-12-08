@@ -412,7 +412,7 @@ function renderResults(result, rawText) {
   // ── Article text with highlights ──────────────────────────
   const display = document.getElementById('article-text-display');
   if (display && rawText) {
-    const highlighted = highlightWords(rawText, top_words || []);
+    const highlighted = highlightWords(rawText, top_words || [], result.highlights, result.extracted_text);
     display.innerHTML = highlighted;
   }
 
@@ -636,7 +636,36 @@ function renderWordCountSummary(word_count_breakdown) {
  * Return HTML string with top_words wrapped in <mark> tags.
  * Matches whole words, case-insensitive.
  */
-function highlightWords(text, topWords) {
+function highlightWords(text, topWords, spans, sourceText) {
+  // Preferred path: the backend sends character spans for each top term,
+  // already mapped from cleaned/lemmatised terms (incl. word pairs) back to
+  // the original text. Offsets are Python code points, so index by code point.
+  if (Array.isArray(spans)) {
+    const cps = Array.from(text);
+    let offset = 0;
+    let usable = true;
+    if (sourceText && sourceText !== text) {
+      // PDF results are shown with a "[PDF: name]" prefix before the text the model saw
+      if (text.endsWith(sourceText)) offset = cps.length - Array.from(sourceText).length;
+      else usable = false;
+    }
+    if (usable) {
+      let out = '';
+      let pos = 0;
+      spans.forEach(sp => {
+        const start = sp.start + offset;
+        const end   = sp.end + offset;
+        if (start < pos || end > cps.length) return;
+        const cls = sp.direction === 'real' ? 'highlight-real' : 'highlight-fake';
+        out += escapeHtml(cps.slice(pos, start).join(''));
+        out += `<mark class="${cls}" title="${escapeHtml(sp.word)}">${escapeHtml(cps.slice(start, end).join(''))}</mark>`;
+        pos = end;
+      });
+      return out + escapeHtml(cps.slice(pos).join(''));
+    }
+  }
+
+  // Fallback for older backends that don't send spans: exact single-word match
   if (!topWords || !topWords.length) return escapeHtml(text);
 
   const wordMap = {};
