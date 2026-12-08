@@ -343,7 +343,7 @@ function renderResults(result, rawText) {
   // ── Confidence tier badge (FEAT-02) ───────────────────────
   const tierBadge = document.getElementById('confidence-tier-badge');
   if (tierBadge && confidence_tier) {
-    tierBadge.textContent = `${confidence_tier.toUpperCase()} CONFIDENCE`;
+    tierBadge.textContent = `${confidence_tier} confidence`;
     tierBadge.className   = `tier-badge tier-${confidence_tier}`;
     tierBadge.style.display = 'inline-block';
   }
@@ -383,7 +383,7 @@ function renderResults(result, rawText) {
       html += `<div class="source-meta">By ${escapeHtml(authors.join(', '))}</div>`;
     }
     if (publish_date) html += `<div class="source-meta">Published: ${escapeHtml(publish_date)}</div>`;
-    html += `<a href="${escapeHtml(source_url)}" target="_blank" rel="noopener noreferrer" class="source-link">🔗 View original article</a>`;
+    html += `<a href="${escapeHtml(source_url)}" target="_blank" rel="noopener noreferrer" class="source-link">View original article</a>`;
     metaContent.innerHTML = html;
     metaCard.style.display = 'block';
   }
@@ -464,30 +464,27 @@ function renderMLInternals(model_metrics, score_breakdown, model_scores) {
     rawOutputsHtml = `
       <div class="ml-output-row" style="margin-bottom:1.25rem;">
         <div class="ml-output-cell">
-          <div class="ml-output-label">Raw Label &middot; predict()</div>
+          <div class="ml-output-label">Raw label</div>
           <div class="ml-output-value">
             <span class="ml-label-pill ${labelClass}">${rawLabel}</span>
           </div>
-          <div class="ml-output-note">Direct binary threshold output from model weights before calibration.</div>
         </div>
 
         <div class="ml-output-cell">
-          <div class="ml-output-label">Probabilities &middot; predict_proba()</div>
+          <div class="ml-output-label">Probabilities</div>
           <div class="ml-output-value proba-row">
             <span class="proba-item real">Real: <strong>${probRealPct}%</strong></span>
             <span class="proba-sep">/</span>
             <span class="proba-item fake">Fake: <strong>${probFakePct}%</strong></span>
           </div>
-          <div class="ml-output-note">Calibrated class probabilities summing to 100%.</div>
         </div>
 
         <div class="ml-output-cell">
-          <div class="ml-output-label">Decision Score &middot; decision_function()</div>
+          <div class="ml-output-label">Decision score</div>
           <div class="ml-output-value">
             <span class="ml-decision-score ${decScoreClass}">${decScore}</span>
             <span class="ml-decision-dir">${decDir}</span>
           </div>
-          <div class="ml-output-note">${escapeHtml(model_scores.decision_note || 'Distance from the hyperplane separating Real and Fake.')}</div>
         </div>
       </div>
     `;
@@ -498,7 +495,7 @@ function renderMLInternals(model_metrics, score_breakdown, model_scores) {
     const isSelected = algo.selected || algo.name === selectedName;
     const selectedClass = isSelected ? 'algo-row-selected' : '';
     const badge = isSelected
-      ? '<span class="algo-chosen-badge">✔ Chosen for this article</span>'
+      ? '<span class="algo-chosen-badge">(used for this article)</span>'
       : '';
     return `
       <tr class="${selectedClass}">
@@ -526,7 +523,6 @@ function renderMLInternals(model_metrics, score_breakdown, model_scores) {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    ${selectionReason ? `<p class="algo-reason-note">🔍 ${escapeHtml(selectionReason)}</p>` : ''}
   `;
 
   // Score breakdown bars
@@ -541,10 +537,6 @@ function renderMLInternals(model_metrics, score_breakdown, model_scores) {
     const total    = Math.max(realPush + fakePush, 0.0001);
     const realPct  = ((realPush / total) * 100).toFixed(1);
     const fakePct  = ((fakePush / total) * 100).toFixed(1);
-
-    sbBody.innerHTML = score_breakdown.note
-      ? `<p class="breakdown-note">${escapeHtml(score_breakdown.note)}</p>`
-      : '';
 
     sbBars.innerHTML = `
       <div class="breakdown-bar-row">
@@ -627,7 +619,7 @@ function renderWordCountSummary(word_count_breakdown) {
         <span class="wc-bar-label fake">${fakePct}% Fake</span>
       </div>
     </div>
-    <p class="wc-note">These counts cover <strong>all ${totalCount} recognised vocabulary words</strong> found in the article body — not just the top 10. Each word is classified by whether its learned model weight pushes the verdict towards Real or Fake.</p>
+    <p class="wc-note">These counts cover <strong>all ${totalCount} recognised vocabulary words</strong> found in the article body.</p>
   `;
   // Animate bars after paint
   requestAnimationFrame(() => {
@@ -684,8 +676,7 @@ function escapeRegex(str) {
 function renderModelComparison(modelComparison, primaryVerdict, modelMetrics) {
   const card    = document.getElementById('model-comparison-card');
   const tbody   = document.getElementById('model-comparison-tbody');
-  const summary = document.getElementById('consensus-summary');
-  if (!card || !tbody || !summary) return;
+  if (!card || !tbody) return;
 
   // Pull LR confidence from model_metrics if available
   let lrConf = undefined;
@@ -709,9 +700,9 @@ function renderModelComparison(modelComparison, primaryVerdict, modelMetrics) {
   tbody.innerHTML = '';
   allModels.forEach(m => {
     const isFake       = m.verdict === 'Fake';
-    const verdictColor = isFake ? '#E24B4A' : '#639922';
+    const verdictColor = isFake ? 'var(--color-fake)' : 'var(--color-real)';
     const agreeIcon    = m.isPrimary ? '\u2014' : (m.agrees_with_primary ? '\u2713' : '\u2717');
-    const agreeColor   = m.agrees_with_primary ? '#639922' : '#E24B4A';
+    const agreeColor   = m.agrees_with_primary ? 'var(--color-real)' : 'var(--color-fake)';
     const confStr      = m.confidence !== undefined
       ? (m.isPrimary ? `F1 ${(m.confidence * 100).toFixed(1)}%` : `${(m.confidence * 100).toFixed(1)}%`)
       : '\u2014';
@@ -721,22 +712,12 @@ function renderModelComparison(modelComparison, primaryVerdict, modelMetrics) {
     if (m.isPrimary) tr.style.fontWeight = '600';
     tr.innerHTML = `
       <td style="padding:8px 0;">${escapeHtml(m.name)}</td>
-      <td style="padding:8px 0; text-align:center; color:${verdictColor}; font-weight:500;">${escapeHtml(m.verdict)}</td>
-      <td style="padding:8px 0; text-align:center;">${confStr}</td>
-      <td style="padding:8px 0; text-align:center; color:${agreeColor}; font-weight:500;">${agreeIcon}</td>
+      <td style="padding:8px 6px; text-align:center; color:${verdictColor}; font-weight:500;">${escapeHtml(m.verdict)}</td>
+      <td style="padding:8px 6px; text-align:center;">${confStr}</td>
+      <td style="padding:8px 6px; text-align:center; color:${agreeColor}; font-weight:500;">${agreeIcon}</td>
     `;
     tbody.appendChild(tr);
   });
-
-  if (secModels.length === 0) {
-    summary.textContent = 'Primary model only. Secondary models not loaded in this deployment.';
-  } else {
-    const agreeCount = secModels.filter(m => m.agrees_with_primary).length;
-    const total      = secModels.length;
-    summary.textContent = agreeCount === total
-      ? `All ${total + 1} models agree on this verdict.`
-      : `${agreeCount + 1} of ${total + 1} models agree. Treat this result with extra caution.`;
-  }
 
   card.style.display = 'block';
 }

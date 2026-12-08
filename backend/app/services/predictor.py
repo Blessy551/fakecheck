@@ -178,7 +178,8 @@ def predict(text: str, extracted_text: str | None = None) -> dict:
 
     # ── Explainability: top words by ACTUAL CONTRIBUTION ─────────────────────
     # Contribution = TF-IDF weight in THIS document × model coefficient
-    input_tokens = set(cleaned.split())
+    # Use the vectorizer's own analyzer so bigram features are included, not just single words
+    input_tokens = set(_tfidf.build_analyzer()(cleaned))
     top_words = _get_top_words_by_contribution(input_tokens, vec)
 
     # ── Full-article word direction count (ALL tokens, not just top 10) ────────
@@ -281,9 +282,9 @@ def _get_top_words_by_contribution(input_tokens: set[str], vec, n: int = 10) -> 
         if tfidf_val == 0.0:
             continue  # word not represented in this doc's TF-IDF
 
-        # The signed contribution: positive → real push, negative → fake push
+        # The signed contribution: positive → fake push (class 1 = Fake), negative → real push
         signed_contribution = coef_val * tfidf_val
-        direction = "real" if signed_contribution > 0 else "fake"
+        direction = "fake" if signed_contribution > 0 else "real"
 
         hits.append({
             "word":         token,
@@ -325,9 +326,9 @@ def _count_all_word_directions(input_tokens: set[str], vec) -> dict:
 
         contribution = float(coefs[idx]) * float(vec_arr[idx])
         if contribution > 0:
-            real_count += 1
-        elif contribution < 0:
             fake_count += 1
+        elif contribution < 0:
+            real_count += 1
 
     return {
         "real_word_count":  real_count,

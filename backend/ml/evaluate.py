@@ -59,7 +59,7 @@ def main():
         cleaned = clean_text(text)
         vec = tfidf.transform([cleaned])
         pred_label = model.predict(vec)[0]
-        verdict = "Real" if pred_label == 1 else "Fake"
+        verdict = "Fake" if pred_label == 1 else "Real"
         proba = ""
         if hasattr(model, "predict_proba"):
             p = model.predict_proba(vec)[0]
